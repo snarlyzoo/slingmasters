@@ -5,12 +5,14 @@
 		"body": [
 			"import { Controller, OnStart } from \"@flamework/core\";",
 			"",
-			"@Controller({})",
-			"export class ${TM_FILENAME_BASE/(.*)/${1:/pascalcase}/g} implements OnStart {",
+			"@Controller()",
+			"class ${TM_FILENAME_BASE/(.*)/${1:/pascalcase}/g} implements OnStart {",
 				"\tonStart() {",
 					"\t\t$0",
 				"\t}",
 			"}",
+			"",
+			"export default ${TM_FILENAME_BASE/(.*)/${1:/pascalcase}/g};",
 		]
 	},
 
@@ -20,12 +22,14 @@
 		"body": [
 			"import { Service, OnStart } from \"@flamework/core\";",
 			"",
-			"@Service({})",
-			"export class ${TM_FILENAME_BASE/(.*)/${1:/pascalcase}/g} implements OnStart {",
+			"@Service()",
+			"class ${TM_FILENAME_BASE/(.*)/${1:/pascalcase}/g} implements OnStart {",
 				"\tonStart() {",
 					"\t\t$0",
 				"\t}",
 			"}",
+			"",
+			"export default ${TM_FILENAME_BASE/(.*)/${1:/pascalcase}/g};",
 		]
 	},
 
@@ -36,14 +40,14 @@
 			"import { OnStart } from \"@flamework/core\";",
 			"import { Component, BaseComponent } from \"@flamework/components\";",
 			"",
-			"interface Attributes {}",
-			"",
-			"@Component({})",
-			"export class ${TM_FILENAME_BASE/(.*)/${1:/pascalcase}/g} extends BaseComponent<Attributes> implements OnStart {",
+			"@Component()",
+			"class ${TM_FILENAME_BASE/(.*)/${1:/pascalcase}/g} extends BaseComponent implements OnStart {",
 				"\tonStart() {",
 					"\t\t$0",
 				"\t}",
 			"}",
+			"",
+			"export default ${TM_FILENAME_BASE/(.*)/${1:/pascalcase}/g};",
 		]
 	},
 }
