@@ -1,8 +1,13 @@
 import { Networking } from "@flamework/networking";
+import { MatchData } from "./types";
 
-interface ClientToServerEvents {}
+interface ClientToServerEvents {
+	RequestFire: (angle: number, power: number) => void;
+}
 
-interface ServerToClientEvents {}
+interface ServerToClientEvents {
+	MatchStarted: (matchData: MatchData, countdown: number) => void;
+}
 
 interface ClientToServerFunctions {}
 
