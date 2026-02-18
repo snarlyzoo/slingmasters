@@ -1,22 +1,26 @@
+import { Components } from "@flamework/components";
 import { Service, OnStart } from "@flamework/core";
-import { HUMANOID_MAX_HEALTH, MATCH_COUNTDOWN_DURATION } from "server/constants";
+import MatchPlayerComponent from "server/components/MatchPlayerComponent";
+import { MATCH_COUNTDOWN_DURATION, PLAYER_TURN_DURATION } from "server/constants";
 import { Events } from "server/network";
-import { MatchData, MatchState } from "shared/types";
+import { MatchState } from "shared/types";
 import PlayerService from "./PlayerService";
 
 @Service()
 class MatchService implements OnStart {
-	constructor(private readonly playerService: PlayerService) {}
+	constructor(private readonly components: Components, private readonly playerService: PlayerService) {}
 
 	private state = MatchState.WaitingForPlayers;
 
-	private matchData: MatchData | undefined;
+	private matchPlayer1!: MatchPlayerComponent;
+	private matchPlayer2!: MatchPlayerComponent;
 	private activePlayerIndex = 0;
 
 	async onStart() {
 		try {
 			await this.waitForPlayers();
 			await this.runCountdown();
+			await this.runMatch();
 		} catch (err) {
 			warn(`Match failed: ${err}`);
 
@@ -30,42 +34,64 @@ class MatchService implements OnStart {
 		print("Waiting for players to join...");
 
 		const [player1, player2] = await this.playerService.waitForPlayers();
-		this.matchData = {
-			player1: [player1, HUMANOID_MAX_HEALTH],
-			player2: [player2, HUMANOID_MAX_HEALTH],
-		};
+		this.matchPlayer1 = this.components.addComponent<MatchPlayerComponent>(player1);
+		this.matchPlayer2 = this.components.addComponent<MatchPlayerComponent>(player2);
 		this.activePlayerIndex = math.random(0, 1);
 
 		this.playerService.PlayerDisconnected.Connect((player) => this.onPlayerDisconnected(player));
-		Events.RequestFire.connect((player, angle, power) => this.onRequestFire(player, angle, power));
 
-		player1.LoadCharacterAsync();
-		player2.LoadCharacterAsync();
+		await Promise.all([
+			this.matchPlayer1
+				.loadCharacterAsync()
+				.andThen((character) =>
+					character.PivotTo(CFrame.lookAlong(character.GetPivot().Position, new Vector3(-1, 0, 0))),
+				),
+			this.matchPlayer2
+				.loadCharacterAsync()
+				.andThen((character) =>
+					character.PivotTo(CFrame.lookAlong(character.GetPivot().Position, new Vector3(1, 0, 0))),
+				),
+		]);
 
-		print(`Players joined: ${player1.Name} and ${player2.Name}`);
+		print(`Players ${player1.Name} and ${player2.Name} have joined the match!`);
 	}
 
 	private async runCountdown() {
 		this.state = MatchState.Countdown;
-		Events.MatchStarted.broadcast(this.getMatchData(), MATCH_COUNTDOWN_DURATION);
+		Events.MatchStarted.broadcast(this.matchPlayer1.instance, this.matchPlayer2.instance, MATCH_COUNTDOWN_DURATION);
 
-		await new Promise<void>((resolve) => {
-			for (let i = MATCH_COUNTDOWN_DURATION; i > 0; i--) {
-				print(`Match starting in ${i}...`);
-				task.wait(1);
-			}
-			resolve();
-		});
+		for (let i = MATCH_COUNTDOWN_DURATION; i > 0; i--) {
+			print(`Match starting in ${i}...`);
+			await Promise.delay(1);
+		}
 	}
 
-	private onRequestFire(player: Player, angle: number, power: number) {}
+	private async runMatch() {
+		this.state = MatchState.InProgress;
+
+		print("Match started!");
+
+		while (this.state === MatchState.InProgress) {
+			await this.runTurn();
+			this.activePlayerIndex = 1 - this.activePlayerIndex;
+		}
+	}
+
+	private async runTurn() {
+		const matchPlayer = this.activePlayerIndex === 0 ? this.matchPlayer1 : this.matchPlayer2;
+		Events.TurnStarted.broadcast(matchPlayer.instance, PLAYER_TURN_DURATION);
+
+		print(`It's ${matchPlayer.instance.Name}'s turn!`);
+
+		try {
+			const { angle, power } = await matchPlayer.waitForFire(PLAYER_TURN_DURATION);
+			print(`${matchPlayer.instance.Name} fired with angle ${angle} and power ${power}`);
+		} catch (err) {
+			warn(`Turn failed for ${matchPlayer.instance.Name}: ${err}`);
+		}
+	}
 
 	private onPlayerDisconnected(player: Player) {}
-
-	private getMatchData() {
-		assert(this.matchData, "Match data not found");
-		return this.matchData;
-	}
 }
 
 export default MatchService;

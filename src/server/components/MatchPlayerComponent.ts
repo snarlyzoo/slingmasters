@@ -1,0 +1,32 @@
+import { OnStart } from "@flamework/core";
+import { Component, BaseComponent } from "@flamework/components";
+import { Events } from "server/network";
+
+@Component()
+class MatchPlayerComponent extends BaseComponent<{}, Player> implements OnStart {
+	onStart() {}
+
+	async loadCharacterAsync(): Promise<Model> {
+		const promise = Promise.fromEvent(this.instance.CharacterAdded);
+		this.instance.LoadCharacterAsync();
+		return promise;
+	}
+
+	waitForFire(timeout: number): Promise<{ angle: number; power: number }> {
+		return new Promise((resolve, reject) => {
+			const connection = Events.RequestFire.connect((player, angle, power) => {
+				if (player === this.instance) {
+					task.cancel(timer);
+					connection.Disconnect();
+					resolve({ angle, power });
+				}
+			});
+			const timer = task.delay(timeout, () => {
+				connection.Disconnect();
+				reject("Timed out waiting for player to fire");
+			});
+		});
+	}
+}
+
+export default MatchPlayerComponent;
