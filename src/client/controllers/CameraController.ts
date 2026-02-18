@@ -13,12 +13,10 @@ class CameraController implements OnStart {
 		this.instance.Parent = Workspace;
 
 		Workspace.CurrentCamera = this.instance;
-
-		Events.MatchStarted.connect((player1, player2, countdown) => this.onMatchStarted(player1, player2, countdown));
 	}
 
-	private orbitCameraAround(target: CFrame, offset: Vector3, angle: number, duration: number): Promise<void> {
-		return new Promise<void>((resolve) => {
+	orbitCameraAround(target: CFrame, offset: Vector3, angle: number, duration: number): Promise<void> {
+		return new Promise<void>((resolve, reject, onCancel) => {
 			const worldOffset = target.VectorToWorldSpace(offset);
 
 			const begin = os.clock();
@@ -39,25 +37,12 @@ class CameraController implements OnStart {
 					resolve();
 				}
 			});
+
+			onCancel(() => {
+				connection.Disconnect();
+				reject("Camera orbit cancelled");
+			});
 		});
-	}
-
-	private async onMatchStarted(player1: Player, player2: Player, countdown: number) {
-		const localPlayer = Players.LocalPlayer;
-		const otherPlayer = localPlayer === player1 ? player2 : player1;
-
-		const orbitCameraAroundCharacter = async (player: Player) => {
-			try {
-				const character = player.Character;
-				assert(character, "Character not found");
-				await this.orbitCameraAround(character.GetPivot(), new Vector3(5, 0, -5), 90, countdown / 3);
-			} catch (err) {
-				warn(`Failed to orbit camera around ${player.Name}: ${err}`);
-				await Promise.delay(countdown / 3);
-			}
-		};
-		await orbitCameraAroundCharacter(otherPlayer);
-		await orbitCameraAroundCharacter(localPlayer);
 	}
 }
 
