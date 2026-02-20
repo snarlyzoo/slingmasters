@@ -1,0 +1,9 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"rootDir": "src",
+		"outDir": "out/lobby",
+		"tsBuildInfoFile": "out/lobby/tsconfig.tsbuildinfo"
+	},
+	"include": ["src/lobby/**/*", "src/shared/**/*"]
+}

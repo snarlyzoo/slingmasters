@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from "@rbxts/react";
 import { useMotion } from "@rbxts/react-ripple";
 import { Players } from "@rbxts/services";
-import PlayerBanner from "client/ui/components/PlayerBanner";
+import PlayerBanner from "match/client/ui/components/PlayerBanner";
 
 interface MatchStartScreenProps {
 	player1: Player;

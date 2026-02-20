@@ -1,12 +1,11 @@
 {
-	"name": "bowmasters-testing",
-	"globIgnorePaths": ["**/package.json", "**/tsconfig.json"],
+	"name": "slingmasters-match",
 	"tree": {
 		"$className": "DataModel",
 		"ServerScriptService": {
 			"$className": "ServerScriptService",
 			"TS": {
-				"$path": "out/server"
+				"$path": "out/match/match/server"
 			}
 		},
 		"ReplicatedStorage": {
@@ -27,7 +26,10 @@
 				}
 			},
 			"TS": {
-				"$path": "out/shared"
+				"$path": "out/match/shared"
+			},
+			"TSMatch": {
+				"$path": "out/match/match/shared"
 			}
 		},
 		"StarterPlayer": {
@@ -35,27 +37,10 @@
 			"StarterPlayerScripts": {
 				"$className": "StarterPlayerScripts",
 				"TS": {
-					"$path": "out/client"
+					"$path": "out/match/match/client"
 				}
 			}
-		},
-		"Workspace": {
-			"$className": "Workspace",
-			"$properties": {
-				"FilteringEnabled": true
-			}
-		},
-		"HttpService": {
-			"$className": "HttpService",
-			"$properties": {
-				"HttpEnabled": true
-			}
-		},
-		"SoundService": {
-			"$className": "SoundService",
-			"$properties": {
-				"RespectFilteringEnabled": true
-			}
 		}
-	}
+	},
+	"placeId": 90568717087424
 }

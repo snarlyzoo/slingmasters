@@ -1,7 +1,7 @@
 import { Controller, OnStart } from "@flamework/core";
-import { matchPlayersAtom, matchStateTypeAtom } from "client/atoms";
-import { Events } from "client/network";
-import { MatchStateType } from "shared/types";
+import { matchPlayersAtom, matchStateTypeAtom } from "match/client/atoms";
+import { Events } from "match/client/network";
+import { MatchStateType } from "match/shared/types";
 
 @Controller()
 class MatchController implements OnStart {

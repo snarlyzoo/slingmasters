@@ -1,6 +1,6 @@
 import { OnStart } from "@flamework/core";
 import { Component, BaseComponent } from "@flamework/components";
-import { Events } from "server/network";
+import { Events } from "match/server/network";
 
 @Component()
 class MatchPlayerComponent extends BaseComponent<{}, Player> implements OnStart {

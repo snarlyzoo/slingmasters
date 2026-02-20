@@ -1,9 +1,9 @@
 import { Components } from "@flamework/components";
 import { Service, OnStart } from "@flamework/core";
-import MatchPlayerComponent from "server/components/MatchPlayerComponent";
-import { MATCH_COUNTDOWN_DURATION, PLAYER_TURN_DURATION } from "server/constants";
-import { Events } from "server/network";
-import { MatchStateType } from "shared/types";
+import MatchPlayerComponent from "match/server/components/MatchPlayerComponent";
+import { MATCH_COUNTDOWN_DURATION, PLAYER_TURN_DURATION } from "match/server/constants";
+import { Events } from "match/server/network";
+import { MatchStateType } from "match/shared/types";
 import PlayerService from "./PlayerService";
 
 @Service()

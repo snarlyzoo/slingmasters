@@ -1,7 +1,7 @@
 import { Service, OnStart } from "@flamework/core";
 import { Players } from "@rbxts/services";
 import Signal from "@rbxts/signal";
-import { PLAYER_JOIN_TIMEOUT, TEAM_ONE_COLOR, TEAM_TWO_COLOR } from "server/constants";
+import { PLAYER_JOIN_TIMEOUT, TEAM_ONE_COLOR, TEAM_TWO_COLOR } from "match/server/constants";
 
 @Service()
 class PlayerService implements OnStart {

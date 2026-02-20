@@ -1,7 +1,7 @@
 import React from "@rbxts/react";
 import { useAtom } from "@rbxts/react-charm";
-import { matchPlayersAtom, matchStateTypeAtom } from "client/atoms";
-import { MatchStateType } from "shared/types";
+import { matchPlayersAtom, matchStateTypeAtom } from "match/client/atoms";
+import { MatchStateType } from "match/shared/types";
 import { LoadingScreen, MatchStartScreen } from "./screens";
 
 const App = (): React.Element => {

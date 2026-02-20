@@ -4,8 +4,12 @@
 	"description": "",
 	"main": "index.js",
 	"scripts": {
-		"build": "rbxtsc",
-		"watch": "rbxtsc -w"
+		"build": "npm run build:lobby && npm run build:match",
+		"build:lobby": "rbxtsc -p tsconfig.lobby.json --rojo lobby.project.json",
+		"build:match": "rbxtsc -p tsconfig.match.json --rojo match.project.json",
+		"watch:lobby": "rbxtsc -w -p tsconfig.lobby.json --rojo lobby.project.json",
+		"watch:match": "rbxtsc -w -p tsconfig.match.json --rojo match.project.json",
+		"watch": "concurrently \"npm run watch:lobby\" \"npm run watch:match\""
 	},
 	"keywords": [],
 	"author": "",

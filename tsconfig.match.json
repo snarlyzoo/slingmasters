@@ -1,0 +1,9 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"rootDir": "src",
+		"outDir": "out/match",
+		"tsBuildInfoFile": "out/match/tsconfig.tsbuildinfo"
+	},
+	"include": ["src/match/**/*", "src/shared/**/*"]
+}
