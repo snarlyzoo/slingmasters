@@ -5,7 +5,7 @@ interface ClientToServerEvents {
 }
 
 interface ServerToClientEvents {
-	MatchStarted: (player1: Player, player2: Player, countdown: number) => void;
+	MatchStarted: (player1: Player, player2: Player) => void;
 	TurnStarted: (player: Player, duration: number) => void;
 }
 

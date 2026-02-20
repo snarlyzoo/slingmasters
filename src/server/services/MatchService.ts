@@ -3,14 +3,14 @@ import { Service, OnStart } from "@flamework/core";
 import MatchPlayerComponent from "server/components/MatchPlayerComponent";
 import { MATCH_COUNTDOWN_DURATION, PLAYER_TURN_DURATION } from "server/constants";
 import { Events } from "server/network";
-import { MatchState } from "shared/types";
+import { MatchStateType } from "shared/types";
 import PlayerService from "./PlayerService";
 
 @Service()
 class MatchService implements OnStart {
 	constructor(private readonly components: Components, private readonly playerService: PlayerService) {}
 
-	private state = MatchState.WaitingForPlayers;
+	private state = MatchStateType.WaitingForPlayers;
 
 	private matchPlayer1!: MatchPlayerComponent;
 	private matchPlayer2!: MatchPlayerComponent;
@@ -29,7 +29,7 @@ class MatchService implements OnStart {
 	}
 
 	private async waitForPlayers() {
-		this.state = MatchState.WaitingForPlayers;
+		this.state = MatchStateType.WaitingForPlayers;
 
 		print("Waiting for players to join...");
 
@@ -57,8 +57,8 @@ class MatchService implements OnStart {
 	}
 
 	private async runCountdown() {
-		this.state = MatchState.Countdown;
-		Events.MatchStarted.broadcast(this.matchPlayer1.instance, this.matchPlayer2.instance, MATCH_COUNTDOWN_DURATION);
+		this.state = MatchStateType.Countdown;
+		Events.MatchStarted.broadcast(this.matchPlayer1.instance, this.matchPlayer2.instance);
 
 		for (let i = MATCH_COUNTDOWN_DURATION; i > 0; i--) {
 			print(`Match starting in ${i}...`);
@@ -67,11 +67,11 @@ class MatchService implements OnStart {
 	}
 
 	private async runMatch() {
-		this.state = MatchState.InProgress;
+		this.state = MatchStateType.InProgress;
 
 		print("Match started!");
 
-		while (this.state === MatchState.InProgress) {
+		while (this.state === MatchStateType.InProgress) {
 			await this.runTurn();
 			this.activePlayerIndex = 1 - this.activePlayerIndex;
 		}

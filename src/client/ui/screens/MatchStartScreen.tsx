@@ -1,62 +1,77 @@
-import { useFlameworkDependency } from "@rbxts/flamework-react-utils";
-import React, { useEffect, useMemo, useState } from "@rbxts/react";
+import React, { useEffect, useMemo } from "@rbxts/react";
+import { useMotion } from "@rbxts/react-ripple";
 import { Players } from "@rbxts/services";
-import CameraController from "client/controllers/CameraController";
-import { MatchStartData } from "shared/types";
+import PlayerBanner from "client/ui/components/PlayerBanner";
 
-const MatchStartScreen = ({ player1, player2, countdown }: MatchStartData): React.Element => {
-	const [timer, setTimer] = useState(countdown);
+interface MatchStartScreenProps {
+	player1: Player;
+	player2: Player;
+}
 
-	const cameraController = useFlameworkDependency<CameraController>();
+const MatchStartScreen = ({ player1, player2 }: MatchStartScreenProps): React.Element => {
+	const [localPlayer, otherPlayer] = useMemo(
+		() => (player1 === Players.LocalPlayer ? [player1, player2] : [player2, player1]),
+		[player1, player2],
+	);
 
-	const [localPlayer, otherPlayer] = useMemo(() => {
-		return Players.LocalPlayer === player1 ? [player1, player2] : [player2, player1];
-	}, []);
-	const [currentPlayer, setCurrentPlayer] = useState(otherPlayer);
-
-	useEffect(() => {
-		let cancelled = false;
-		task.spawn(async () => {
-			let remaining = countdown;
-			while (remaining > 0 && !cancelled) {
-				await Promise.delay(1);
-				setTimer(--remaining);
-			}
-		});
-		return () => {
-			cancelled = true;
-		};
-	}, []);
+	const [versusScale, versusMotion] = useMotion(0);
 
 	useEffect(() => {
-		const orbitCameraAroundPlayer = (player: Player) => {
-			setCurrentPlayer(player);
-			return Promise.try(() => {
-				const character = player.Character;
-				assert(character, "Character not found");
-				return cameraController.orbitCameraAround(
-					character.GetPivot(),
-					new Vector3(5, 0, -5),
-					90,
-					countdown / 2,
-				);
-			}).catch((err) => {
-				warn(`Failed to orbit camera around ${player.Name}: ${err}`);
-				return Promise.delay(countdown / 2);
-			});
-		};
-		const promise = orbitCameraAroundPlayer(otherPlayer).andThen(() => orbitCameraAroundPlayer(localPlayer));
-		return () => promise.cancel();
-	}, [cameraController]);
+		task.delay(1, () => versusMotion.spring(1, { tension: 180, friction: 12 }));
+	}, []);
 
 	return (
-		<screengui>
-			<textlabel
-				AnchorPoint={new Vector2(0.5, 0)}
-				Position={UDim2.fromScale(0.5, 0)}
-				Text={`Match starting in ${timer}...`}
-			/>
-			<textlabel AnchorPoint={new Vector2(0.5, 1)} Position={UDim2.fromScale(0.5, 1)} Text={currentPlayer.Name} />
+		<screengui IgnoreGuiInset={true} ResetOnSpawn={false}>
+			<frame BackgroundColor3={new Color3(0, 0, 0)} Size={UDim2.fromScale(1, 1)}>
+				<PlayerBanner
+					AnchorPoint={new Vector2(1, 0.5)}
+					Position={UDim2.fromScale(0.4, 0.5)}
+					Size={UDim2.fromScale(0.35, 1)}
+					player={localPlayer}
+					animationDelay={1.5}
+				/>
+				<PlayerBanner
+					AnchorPoint={new Vector2(0, 0.5)}
+					Position={UDim2.fromScale(0.6, 0.5)}
+					Size={UDim2.fromScale(0.35, 1)}
+					player={otherPlayer}
+					animationDelay={1.6}
+				/>
+
+				<frame
+					AnchorPoint={new Vector2(0.5, 0.5)}
+					BackgroundTransparency={1}
+					Position={UDim2.fromScale(0.5, 0.5)}
+					Size={UDim2.fromScale(0.2, 0)}
+				>
+					<frame
+						AnchorPoint={new Vector2(0.5, 0.5)}
+						BackgroundTransparency={1}
+						Position={UDim2.fromScale(0.5, 0.5)}
+						Rotation={45}
+						Size={UDim2.fromScale(0.5, 0.5)}
+					>
+						<uistroke
+							Color={new Color3(1, 1, 1)}
+							LineJoinMode={Enum.LineJoinMode.Miter}
+							StrokeSizingMode={Enum.StrokeSizingMode.ScaledSize}
+							Thickness={0.05}
+						/>
+					</frame>
+					<textlabel
+						AnchorPoint={new Vector2(0.5, 0.5)}
+						BackgroundTransparency={1}
+						Position={UDim2.fromScale(0.5, 0.5)}
+						Size={UDim2.fromScale(0.33, 0.33)}
+						Text={"VS"}
+						TextColor3={new Color3(1, 1, 1)}
+						TextScaled={true}
+					/>
+
+					<uiaspectratioconstraint AspectType={Enum.AspectType.ScaleWithParentSize} />
+					<uiscale Scale={versusScale} />
+				</frame>
+			</frame>
 		</screengui>
 	);
 };

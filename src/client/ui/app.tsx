@@ -1,33 +1,22 @@
-import React, { useEffect, useState } from "@rbxts/react";
-import { Events } from "client/network";
+import React from "@rbxts/react";
+import { useAtom } from "@rbxts/react-charm";
+import { matchPlayersAtom, matchStateTypeAtom } from "client/atoms";
+import { MatchStateType } from "shared/types";
 import { LoadingScreen, MatchStartScreen } from "./screens";
-import { MatchStartData } from "shared/types";
-
-enum ScreenType {
-	Loading,
-	MatchStart,
-}
 
 const App = (): React.Element => {
-	const [screen, setScreen] = useState(ScreenType.Loading);
-	const [matchStartData, setMatchStartData] = useState<MatchStartData | undefined>(undefined);
+	const matchStateType = useAtom(matchStateTypeAtom);
+	const matchPlayers = useAtom(matchPlayersAtom);
 
-	useEffect(() => {
-		const connections = [
-			Events.MatchStarted.connect((player1, player2, countdown) => {
-				setMatchStartData({ player1, player2, countdown });
-				setScreen(ScreenType.MatchStart);
-			}),
-		];
-		return () => connections.forEach((connection) => connection.Disconnect());
-	}, []);
-
-	return (
-		<>
-			{screen === ScreenType.Loading && <LoadingScreen />}
-			{screen === ScreenType.MatchStart && matchStartData && <MatchStartScreen {...matchStartData} />}
-		</>
-	);
+	switch (matchStateType) {
+		case MatchStateType.WaitingForPlayers:
+			return <LoadingScreen />;
+		case MatchStateType.Countdown:
+			if (!matchPlayers) throw "Match players not found";
+			return <MatchStartScreen player1={matchPlayers.player1} player2={matchPlayers.player2} />;
+		case MatchStateType.InProgress:
+			return <></>; // TODO: Game screen
+	}
 };
 
 export default App;

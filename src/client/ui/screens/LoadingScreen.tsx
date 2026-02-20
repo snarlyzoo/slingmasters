@@ -2,7 +2,7 @@ import React from "@rbxts/react";
 
 const LoadingScreen = (): React.Element => {
 	return (
-		<screengui IgnoreGuiInset={true}>
+		<screengui IgnoreGuiInset={true} ResetOnSpawn={false}>
 			<textlabel
 				AnchorPoint={new Vector2(0.5, 0.5)}
 				BackgroundTransparency={0.5}
