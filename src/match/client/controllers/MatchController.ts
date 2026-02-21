@@ -1,11 +1,16 @@
 import { Controller, OnStart } from "@flamework/core";
-import { RunService, TeleportService } from "@rbxts/services";
+import { Players, RunService, TeleportService } from "@rbxts/services";
 import { matchPlayersAtom, matchStateTypeAtom } from "match/client/atoms";
 import { Events } from "match/client/network";
 import { MatchBotInstance, MatchStateType } from "match/shared/types";
+import CameraController from "./CameraController";
 
 @Controller()
 class MatchController implements OnStart {
+	constructor(private readonly cameraController: CameraController) {}
+
+	private isFirstTurn = true;
+
 	onStart() {
 		try {
 			this.reportMatchId();
@@ -34,18 +39,44 @@ class MatchController implements OnStart {
 		matchStateTypeAtom(MatchStateType.Countdown);
 	}
 
-	private onTurnStarted(player: Player | MatchBotInstance) {
-		const matchStateType = matchStateTypeAtom();
-		if (matchStateType === MatchStateType.Countdown) {
-			matchStateTypeAtom(MatchStateType.InProgress);
-		} else if (matchStateType !== MatchStateType.InProgress) {
-			throw "Match is not in a valid state for a turn to start";
+	private async onTurnStarted(player: Player | MatchBotInstance) {
+		try {
+			const matchStateType = matchStateTypeAtom();
+			if (matchStateType === MatchStateType.Countdown) {
+				matchStateTypeAtom(MatchStateType.InProgress);
+			} else if (matchStateType !== MatchStateType.InProgress) {
+				throw "Match is not in a valid state for a turn to start";
+			}
+
+			const matchPlayers = matchPlayersAtom();
+			if (!matchPlayers) throw "Match players not found";
+
+			const { player1, player2 } = matchPlayers;
+			const [activePlayer, otherPlayer] =
+				player.UserId === player1.UserId ? [player1, player2] : [player2, player1];
+
+			const activePlayerCharacter = activePlayer.Character;
+			assert(activePlayerCharacter, `Character not found for ${activePlayer.Name}`);
+
+			const otherPlayerCharacter = otherPlayer.Character;
+			assert(otherPlayerCharacter, `Character not found for ${otherPlayer.Name}`);
+
+			this.cameraController.setViewOffset(player1 === Players.LocalPlayer);
+
+			const activePlayerPosition = activePlayerCharacter.GetPivot().Position;
+			if (this.isFirstTurn) {
+				await this.cameraController.playFirstTurnTransition(
+					activePlayerPosition,
+					otherPlayerCharacter.GetPivot().Position,
+				);
+			} else {
+				await this.cameraController.playTurnTransition(activePlayerPosition);
+			}
+
+			this.isFirstTurn = false;
+		} catch (err) {
+			warn(`Failed to play turn: ${err}`);
 		}
-
-		const matchPlayers = matchPlayersAtom();
-		if (!matchPlayers) throw "Match players not found";
-
-		const { player1, player2 } = matchPlayers;
 	}
 }
 

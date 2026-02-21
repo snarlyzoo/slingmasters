@@ -42,7 +42,7 @@ class PlayerService implements OnStart {
 			if (this.player1) {
 				resolve(this.player1);
 			} else {
-				const connection = this.PlayerConnected.Connect((player) => {
+				const connection = this.PlayerConnected.Connect(() => {
 					if (this.player1) {
 						task.cancel(timer);
 						connection.Disconnect();

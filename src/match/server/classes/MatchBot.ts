@@ -13,30 +13,29 @@ class MatchBot implements IMatchPlayer {
 			Name: `Bot_${userId}`,
 			UserId: userId,
 			TeamColor: teamColor,
+			Character: undefined,
 		};
 	}
-
-	private character: Model | undefined;
 
 	loadCharacterAsync(): Promise<Model> {
 		return Promise.try(() => {
 			this.instance.Name = Players.GetNameFromUserIdAsync(this.instance.UserId);
 
-			this.character = Players.CreateHumanoidModelFromUserIdAsync(this.instance.UserId);
-			this.character.Name = this.instance.Name;
-			this.character.Parent = Workspace;
+			this.instance.Character = Players.CreateHumanoidModelFromUserIdAsync(this.instance.UserId);
+			this.instance.Character.Name = this.instance.Name;
+			this.instance.Character.Parent = Workspace;
 
 			const spawnLocation = Workspace.GetChildren()
 				.filter((child) => child.IsA("SpawnLocation"))
 				.find((spawnLocation) => spawnLocation.TeamColor === this.instance.TeamColor);
-			if (spawnLocation) this.character.PivotTo(spawnLocation.CFrame);
+			if (spawnLocation) this.instance.Character.PivotTo(spawnLocation.CFrame);
 
-			return this.character;
+			return this.instance.Character;
 		});
 	}
 
 	waitForFire(timeout: number): Promise<{ angle: number; power: number }> {
-		const thinkTime = math.min(math.random(1, 3), timeout - 0.5);
+		const thinkTime = math.min(math.random(5, 10), timeout - 0.5);
 		return Promise.delay(thinkTime).andThen(() => {
 			const angle = math.random(15, 75);
 			const power = math.random(10, 100);
