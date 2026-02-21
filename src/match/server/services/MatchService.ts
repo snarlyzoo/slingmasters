@@ -4,22 +4,33 @@ import MatchBot from "match/server/classes/MatchBot";
 import MatchPlayerComponent from "match/server/components/MatchPlayerComponent";
 import { MATCH_COUNTDOWN_DURATION, PLAYER_TURN_DURATION, TEAM_ONE_COLOR, TEAM_TWO_COLOR } from "match/server/constants";
 import { Events } from "match/server/network";
+import { IMatchPlayer } from "match/server/types";
 import { MatchStateType } from "match/shared/types";
+import { MatchConfig } from "shared/types";
+import MatchConfigService from "./MatchConfigService";
 import PlayerService from "./PlayerService";
 
 @Service()
 class MatchService implements OnStart {
-	constructor(private readonly components: Components, private readonly playerService: PlayerService) {}
+	constructor(
+		private readonly components: Components,
+		private readonly matchConfigService: MatchConfigService,
+		private readonly playerService: PlayerService,
+	) {}
 
 	private state = MatchStateType.WaitingForPlayers;
 
+	private matchConfig!: MatchConfig;
+
 	private matchPlayer1!: MatchPlayerComponent;
-	private matchPlayer2!: MatchPlayerComponent | MatchBot;
+	private matchPlayer2!: IMatchPlayer;
 
 	private activePlayerIndex = 0;
 
 	async onStart() {
 		try {
+			this.matchConfig = await this.matchConfigService.waitForMatchConfig();
+
 			await this.waitForPlayers();
 			await this.runCountdown();
 			await this.runMatch();
@@ -35,13 +46,18 @@ class MatchService implements OnStart {
 
 		print("Waiting for players to join...");
 
-		const [player1, player2] = await this.playerService.waitForPlayers();
-		this.matchPlayer1 = this.components.addComponent<MatchPlayerComponent>(player1);
-		this.matchPlayer2 =
-			player2 === "bot" ? new MatchBot() : this.components.addComponent<MatchPlayerComponent>(player2);
-
+		if (this.matchConfig.player2Config.type === "bot") {
+			this.matchPlayer1 = this.components.addComponent<MatchPlayerComponent>(
+				await this.playerService.waitForPlayer(),
+			);
+			this.matchPlayer2 = new MatchBot(this.matchConfig.player2Config.difficulty, TEAM_TWO_COLOR);
+		} else {
+			const [player1, player2] = await this.playerService.waitForTwoPlayers();
+			this.matchPlayer1 = this.components.addComponent<MatchPlayerComponent>(player1);
+			this.matchPlayer2 = this.components.addComponent<MatchPlayerComponent>(player2);
+			this.matchPlayer2.instance.TeamColor = TEAM_TWO_COLOR;
+		}
 		this.matchPlayer1.instance.TeamColor = TEAM_ONE_COLOR;
-		this.matchPlayer2.instance.TeamColor = TEAM_TWO_COLOR;
 
 		this.activePlayerIndex = math.random(0, 1);
 

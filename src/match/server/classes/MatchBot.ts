@@ -1,24 +1,27 @@
 import { Players, Workspace } from "@rbxts/services";
 import { MATCH_BOT_USER_IDS } from "match/server/constants";
+import { IMatchPlayer } from "match/server/types";
 import { MatchBotInstance } from "match/shared/types";
+import { BotDifficulty } from "shared/types";
 
-class MatchBot {
+class MatchBot implements IMatchPlayer {
 	readonly instance: MatchBotInstance;
 
-	private character: Model | undefined;
-
-	constructor() {
+	constructor(private readonly difficulty: BotDifficulty, teamColor: BrickColor) {
 		const userId = MATCH_BOT_USER_IDS[math.random(0, MATCH_BOT_USER_IDS.size() - 1)];
 		this.instance = {
-			Name: Players.GetNameFromUserIdAsync(userId),
+			Name: `Bot_${userId}`,
 			UserId: userId,
-			TeamColor: new BrickColor("Medium stone grey"),
+			TeamColor: teamColor,
 		};
 	}
 
+	private character: Model | undefined;
+
 	loadCharacterAsync(): Promise<Model> {
-		print(`Loading character for bot ${this.instance.Name}`);
-		return new Promise((resolve) => {
+		return Promise.try(() => {
+			this.instance.Name = Players.GetNameFromUserIdAsync(this.instance.UserId);
+
 			this.character = Players.CreateHumanoidModelFromUserIdAsync(this.instance.UserId);
 			this.character.Name = this.instance.Name;
 			this.character.Parent = Workspace;
@@ -28,12 +31,13 @@ class MatchBot {
 				.find((spawnLocation) => spawnLocation.TeamColor === this.instance.TeamColor);
 			if (spawnLocation) this.character.PivotTo(spawnLocation.CFrame);
 
-			resolve(this.character);
+			return this.character;
 		});
 	}
 
-	waitForFire(_: number): Promise<{ angle: number; power: number }> {
-		return Promise.delay(math.random(1, 3)).andThen(() => {
+	waitForFire(timeout: number): Promise<{ angle: number; power: number }> {
+		const thinkTime = math.min(math.random(1, 3), timeout - 0.5);
+		return Promise.delay(thinkTime).andThen(() => {
 			const angle = math.random(15, 75);
 			const power = math.random(10, 100);
 			return { angle, power };

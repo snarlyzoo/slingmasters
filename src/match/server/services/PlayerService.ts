@@ -13,7 +13,7 @@ class PlayerService implements OnStart {
 	constructor(private readonly matchConfigService: MatchConfigService) {}
 
 	private player1: Player | undefined;
-	private player2: Player | "bot" | undefined;
+	private player2: Player | undefined;
 
 	private spectators = new Set<Player>();
 
@@ -31,10 +31,33 @@ class PlayerService implements OnStart {
 				pendingPlayers.add(player);
 			}
 		});
-		Players.PlayerRemoving.Connect((player) => this.onPlayerRemoving(player));
+		Players.PlayerRemoving.Connect((player) => {
+			pendingPlayers.delete(player);
+			this.onPlayerRemoving(player);
+		});
 	}
 
-	waitForPlayers(timeout = PLAYER_JOIN_TIMEOUT): Promise<[Player, Player | "bot"]> {
+	waitForPlayer(timeout = PLAYER_JOIN_TIMEOUT): Promise<Player> {
+		return new Promise((resolve, reject) => {
+			if (this.player1) {
+				resolve(this.player1);
+			} else {
+				const connection = this.PlayerConnected.Connect((player) => {
+					if (this.player1) {
+						task.cancel(timer);
+						connection.Disconnect();
+						resolve(this.player1);
+					}
+				});
+				const timer = task.delay(timeout, () => {
+					connection.Disconnect();
+					reject("Timed out waiting for player to join");
+				});
+			}
+		});
+	}
+
+	waitForTwoPlayers(timeout = PLAYER_JOIN_TIMEOUT): Promise<[Player, Player]> {
 		return new Promise((resolve, reject) => {
 			if (this.player1 && this.player2) {
 				resolve([this.player1, this.player2]);
@@ -58,8 +81,6 @@ class PlayerService implements OnStart {
 		if (!this.player1 && player.UserId === config.player1UserId) {
 			this.player1 = player;
 			this.PlayerConnected.Fire(player);
-			if (config.player2Config.type === "bot") this.player2 = "bot";
-			print(`Assigned player ${player.Name} as player 1`);
 		} else if (
 			!this.player2 &&
 			config.player2Config.type === "human" &&
