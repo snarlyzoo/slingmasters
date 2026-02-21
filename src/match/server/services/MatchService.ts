@@ -1,7 +1,8 @@
 import { Components } from "@flamework/components";
 import { Service, OnStart } from "@flamework/core";
+import MatchBot from "match/server/classes/MatchBot";
 import MatchPlayerComponent from "match/server/components/MatchPlayerComponent";
-import { MATCH_COUNTDOWN_DURATION, PLAYER_TURN_DURATION } from "match/server/constants";
+import { MATCH_COUNTDOWN_DURATION, PLAYER_TURN_DURATION, TEAM_ONE_COLOR, TEAM_TWO_COLOR } from "match/server/constants";
 import { Events } from "match/server/network";
 import { MatchStateType } from "match/shared/types";
 import PlayerService from "./PlayerService";
@@ -13,7 +14,8 @@ class MatchService implements OnStart {
 	private state = MatchStateType.WaitingForPlayers;
 
 	private matchPlayer1!: MatchPlayerComponent;
-	private matchPlayer2!: MatchPlayerComponent;
+	private matchPlayer2!: MatchPlayerComponent | MatchBot;
+
 	private activePlayerIndex = 0;
 
 	async onStart() {
@@ -35,7 +37,12 @@ class MatchService implements OnStart {
 
 		const [player1, player2] = await this.playerService.waitForPlayers();
 		this.matchPlayer1 = this.components.addComponent<MatchPlayerComponent>(player1);
-		this.matchPlayer2 = this.components.addComponent<MatchPlayerComponent>(player2);
+		this.matchPlayer2 =
+			player2 === "bot" ? new MatchBot() : this.components.addComponent<MatchPlayerComponent>(player2);
+
+		this.matchPlayer1.instance.TeamColor = TEAM_ONE_COLOR;
+		this.matchPlayer2.instance.TeamColor = TEAM_TWO_COLOR;
+
 		this.activePlayerIndex = math.random(0, 1);
 
 		this.playerService.PlayerDisconnected.Connect((player) => this.onPlayerDisconnected(player));
@@ -53,7 +60,7 @@ class MatchService implements OnStart {
 				),
 		]);
 
-		print(`Players ${player1.Name} and ${player2.Name} have joined the match!`);
+		print("Both players have joined!");
 	}
 
 	private async runCountdown() {

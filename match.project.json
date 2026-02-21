@@ -1,5 +1,6 @@
 {
 	"name": "slingmasters-match",
+	"servePort": 34873,
 	"tree": {
 		"$className": "DataModel",
 		"ServerScriptService": {

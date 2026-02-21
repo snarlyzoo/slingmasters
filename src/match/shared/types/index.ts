@@ -3,3 +3,9 @@ export enum MatchStateType {
 	Countdown,
 	InProgress,
 }
+
+export type MatchBotInstance = {
+	Name: string;
+	readonly UserId: number;
+	TeamColor: BrickColor;
+};

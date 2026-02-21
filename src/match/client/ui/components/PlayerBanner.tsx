@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from "@rbxts/react";
 import { useMotion } from "@rbxts/react-ripple";
-import { Players, RunService } from "@rbxts/services";
+import { Players } from "@rbxts/services";
+import { MatchBotInstance } from "match/shared/types";
 
 interface PlayerBannerProps {
 	AnchorPoint?: Vector2;
 	Position?: UDim2;
 	Size?: UDim2;
-	player: Player;
+	player: Player | MatchBotInstance;
 	animationDelay?: number;
 }
 
@@ -34,7 +35,7 @@ const PlayerBanner = ({
 	useEffect(() => {
 		task.spawn(() => {
 			const [content, isReady] = Players.GetUserThumbnailAsync(
-				RunService.IsStudio() ? 107484074 : player.UserId,
+				player.UserId,
 				Enum.ThumbnailType.HeadShot,
 				Enum.ThumbnailSize.Size420x420,
 			);

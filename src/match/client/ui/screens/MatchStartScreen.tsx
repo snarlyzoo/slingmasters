@@ -2,10 +2,11 @@ import React, { useEffect, useMemo } from "@rbxts/react";
 import { useMotion } from "@rbxts/react-ripple";
 import { Players } from "@rbxts/services";
 import PlayerBanner from "match/client/ui/components/PlayerBanner";
+import { MatchBotInstance } from "match/shared/types";
 
 interface MatchStartScreenProps {
 	player1: Player;
-	player2: Player;
+	player2: Player | MatchBotInstance;
 }
 
 const MatchStartScreen = ({ player1, player2 }: MatchStartScreenProps): React.Element => {
