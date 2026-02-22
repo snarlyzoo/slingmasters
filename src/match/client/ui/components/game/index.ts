@@ -1,2 +1,1 @@
-export { default as HealthBar, HealthBarDirection } from "./HealthBar";
-export { default as PlayerIcon } from "./PlayerIcon";
+export { default as PlayerHUD, PlayerHUDDirection } from "./PlayerHUD";
