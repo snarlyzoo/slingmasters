@@ -1,2 +1,3 @@
 export { default as LoadingScreen } from "./LoadingScreen";
-export { default as MatchStartScreen } from "./MatchStartScreen";
+export { default as MatchIntroScreen } from "./MatchIntroScreen";
+export { default as GameScreen } from "./GameScreen";

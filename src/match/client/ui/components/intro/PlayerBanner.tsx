@@ -92,6 +92,7 @@ const PlayerBanner = ({
 					BorderSizePixel={0}
 					Position={UDim2.fromScale(0.5, 1)}
 					Size={UDim2.fromScale(1, 0.15)}
+					Font={Enum.Font.DenkOne}
 					Text={player.Name}
 					TextColor3={new Color3(1, 1, 1)}
 					TextScaled={true}

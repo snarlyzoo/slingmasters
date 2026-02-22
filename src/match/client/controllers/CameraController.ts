@@ -17,24 +17,16 @@ class CameraController implements OnStart {
 	}
 
 	playFirstTurnTransition(activePlayerPosition: Vector3, otherPlayerPosition: Vector3): Promise<void> {
-		return new Promise((resolve, _, onCancel) => {
-			let activeTween: Tween | undefined;
-			onCancel(() => activeTween?.Cancel());
-
+		return new Promise<void>((resolve, _, onCancel) => {
 			this.instance.CFrame = CFrame.lookAt(otherPlayerPosition.add(this.viewOffset.mul(2)), otherPlayerPosition);
 
-			activeTween = TweenService.Create(this.instance, new TweenInfo(1), {
+			const tween = TweenService.Create(this.instance, new TweenInfo(1.5), {
 				CFrame: CFrame.lookAt(otherPlayerPosition.add(this.viewOffset), otherPlayerPosition),
 			});
-			activeTween.Play();
-			Promise.fromEvent(activeTween.Completed).andThen(() => {
-				activeTween = TweenService.Create(this.instance, new TweenInfo(1), {
-					CFrame: CFrame.lookAt(activePlayerPosition.add(this.viewOffset), activePlayerPosition),
-				});
-				activeTween.Play();
-				Promise.fromEvent(activeTween.Completed).andThen(() => resolve());
-			});
-		});
+			tween.Play();
+			Promise.fromEvent(tween.Completed).andThen(() => resolve());
+			onCancel(() => tween.Cancel());
+		}).andThen(() => this.playTurnTransition(activePlayerPosition));
 	}
 
 	playTurnTransition(playerPosition: Vector3): Promise<void> {

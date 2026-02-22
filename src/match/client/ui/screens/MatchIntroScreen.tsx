@@ -1,24 +1,18 @@
-import React, { useEffect, useMemo } from "@rbxts/react";
+import React, { useEffect } from "@rbxts/react";
 import { useMotion } from "@rbxts/react-ripple";
-import { Players } from "@rbxts/services";
-import PlayerBanner from "match/client/ui/components/PlayerBanner";
+import { PlayerBanner } from "match/client/ui/components/intro";
 import { MatchBotInstance } from "match/shared/types";
 
-interface MatchStartScreenProps {
-	player1: Player;
-	player2: Player | MatchBotInstance;
+interface MatchIntroScreenProps {
+	leftPlayer: Player;
+	rightPlayer: Player | MatchBotInstance;
 }
 
-const MatchStartScreen = ({ player1, player2 }: MatchStartScreenProps): React.Element => {
-	const [localPlayer, otherPlayer] = useMemo(
-		() => (player1 === Players.LocalPlayer ? [player1, player2] : [player2, player1]),
-		[player1, player2],
-	);
-
+const MatchIntroScreen = ({ leftPlayer, rightPlayer }: MatchIntroScreenProps): React.Element => {
 	const [versusScale, versusMotion] = useMotion(0);
 
 	useEffect(() => {
-		task.delay(1, () => versusMotion.spring(1, { tension: 180, friction: 12 }));
+		task.delay(0.5, () => versusMotion.spring(1, { tension: 180, friction: 12 }));
 	}, []);
 
 	return (
@@ -28,15 +22,15 @@ const MatchStartScreen = ({ player1, player2 }: MatchStartScreenProps): React.El
 					AnchorPoint={new Vector2(1, 0.5)}
 					Position={UDim2.fromScale(0.4, 0.5)}
 					Size={UDim2.fromScale(0.35, 1)}
-					player={localPlayer}
-					animationDelay={1.5}
+					player={leftPlayer}
+					animationDelay={1}
 				/>
 				<PlayerBanner
 					AnchorPoint={new Vector2(0, 0.5)}
 					Position={UDim2.fromScale(0.6, 0.5)}
 					Size={UDim2.fromScale(0.35, 1)}
-					player={otherPlayer}
-					animationDelay={1.6}
+					player={rightPlayer}
+					animationDelay={1.1}
 				/>
 
 				<frame
@@ -64,9 +58,11 @@ const MatchStartScreen = ({ player1, player2 }: MatchStartScreenProps): React.El
 						BackgroundTransparency={1}
 						Position={UDim2.fromScale(0.5, 0.5)}
 						Size={UDim2.fromScale(0.33, 0.33)}
+						Font={Enum.Font.LuckiestGuy}
 						Text={"VS"}
 						TextColor3={new Color3(1, 1, 1)}
 						TextScaled={true}
+						TextYAlignment={Enum.TextYAlignment.Bottom}
 					/>
 
 					<uiaspectratioconstraint AspectType={Enum.AspectType.ScaleWithParentSize} />
@@ -77,4 +73,4 @@ const MatchStartScreen = ({ player1, player2 }: MatchStartScreenProps): React.El
 	);
 };
 
-export default MatchStartScreen;
+export default MatchIntroScreen;
