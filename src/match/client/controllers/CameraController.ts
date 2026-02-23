@@ -1,5 +1,7 @@
+import { subscribe } from "@rbxts/charm";
 import { Controller, OnStart } from "@flamework/core";
 import { TweenService, Workspace } from "@rbxts/services";
+import { trajectoryPreviewAtom } from "match/client/atoms";
 import { CAMERA_FIELD_OF_VIEW, CAMERA_VIEW_DISTANCE } from "match/client/constants";
 
 @Controller()
@@ -14,6 +16,14 @@ class CameraController implements OnStart {
 		this.instance.Parent = Workspace;
 
 		Workspace.CurrentCamera = this.instance;
+
+		subscribe(trajectoryPreviewAtom, (trajectoryPreview) => {
+			if (trajectoryPreview) {
+				this.instance.FieldOfView = CAMERA_FIELD_OF_VIEW * (1 + trajectoryPreview.power * 0.5);
+			} else {
+				TweenService.Create(this.instance, new TweenInfo(0.1), { FieldOfView: CAMERA_FIELD_OF_VIEW }).Play();
+			}
+		});
 	}
 
 	playFirstTurnTransition(activePlayerPosition: Vector3, otherPlayerPosition: Vector3): Promise<void> {

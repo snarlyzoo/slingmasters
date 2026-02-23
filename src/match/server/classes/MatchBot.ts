@@ -35,10 +35,10 @@ class MatchBot implements IMatchPlayer {
 	}
 
 	waitForShot(timeout: number): Promise<{ angle: number; power: number }> {
-		const thinkTime = math.min(math.random(5, 10), timeout - 0.5);
+		const thinkTime = math.min(math.random(3, 8), timeout - 0.5);
 		return Promise.delay(thinkTime).andThen(() => {
-			const angle = math.random(15, 75);
-			const power = math.random(10, 100);
+			const angle = math.rad(math.random(0, 180));
+			const power = math.random(0, 100) / 100;
 			return { angle, power };
 		});
 	}

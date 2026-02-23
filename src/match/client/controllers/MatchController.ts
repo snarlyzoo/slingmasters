@@ -4,10 +4,14 @@ import { matchPlayersAtom, matchStateTypeAtom } from "match/client/atoms";
 import { Events } from "match/client/network";
 import { MatchBotInstance, MatchStateType } from "match/shared/types";
 import CameraController from "./CameraController";
+import ShotInputController from "./ShotInputController";
 
 @Controller()
 class MatchController implements OnStart {
-	constructor(private readonly cameraController: CameraController) {}
+	constructor(
+		private readonly cameraController: CameraController,
+		private readonly shotInputController: ShotInputController,
+	) {}
 
 	private isFirstTurn = true;
 
@@ -72,8 +76,12 @@ class MatchController implements OnStart {
 			} else {
 				await this.cameraController.playTurnTransition(activePlayerPosition);
 			}
-
 			this.isFirstTurn = false;
+
+			if (activePlayer === Players.LocalPlayer) {
+				const { angle, power } = await this.shotInputController.getShotInput();
+				Events.RequestShot(angle, power);
+			}
 		} catch (err) {
 			warn(`Failed to play turn: ${err}`);
 		}
