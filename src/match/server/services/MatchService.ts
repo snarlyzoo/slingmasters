@@ -107,8 +107,8 @@ class MatchService implements OnStart {
 		print(`It's ${matchPlayer.instance.Name}'s turn!`);
 
 		try {
-			const { angle, power } = await matchPlayer.waitForFire(PLAYER_TURN_DURATION);
-			print(`${matchPlayer.instance.Name} fired with angle ${angle} and power ${power}`);
+			const { angle, power } = await matchPlayer.waitForShot(PLAYER_TURN_DURATION);
+			print(`${matchPlayer.instance.Name} shot with angle ${angle} and power ${power}`);
 		} catch (err) {
 			warn(`Turn failed for ${matchPlayer.instance.Name}: ${err}`);
 		}

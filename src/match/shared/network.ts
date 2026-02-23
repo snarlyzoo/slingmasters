@@ -4,7 +4,7 @@ import { MatchBotInstance } from "./types";
 interface ClientToServerEvents {
 	ReportMatchId: (matchId: string) => void;
 
-	RequestFire: (angle: number, power: number) => void;
+	RequestShot: (angle: number, power: number) => void;
 }
 
 interface ServerToClientEvents {

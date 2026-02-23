@@ -13,9 +13,9 @@ class MatchPlayerComponent extends BaseComponent<{}, Player> implements OnStart,
 		return promise;
 	}
 
-	waitForFire(timeout: number): Promise<{ angle: number; power: number }> {
+	waitForShot(timeout: number): Promise<{ angle: number; power: number }> {
 		return new Promise((resolve, reject) => {
-			const connection = Events.RequestFire.connect((player, angle, power) => {
+			const connection = Events.RequestShot.connect((player, angle, power) => {
 				if (player === this.instance) {
 					task.cancel(timer);
 					connection.Disconnect();
@@ -24,7 +24,7 @@ class MatchPlayerComponent extends BaseComponent<{}, Player> implements OnStart,
 			});
 			const timer = task.delay(timeout, () => {
 				connection.Disconnect();
-				reject("Timed out waiting for player to fire");
+				reject("Timed out waiting for player to shoot");
 			});
 		});
 	}

@@ -28,8 +28,8 @@ No test framework is configured.
 
 The project compiles to **two distinct Roblox places**, each with its own tsconfig and Rojo project file:
 
-| Place | tsconfig | Project file | Source |
-|-------|----------|--------------|--------|
+| Place | tsconfig              | Project file         | Source       |
+| ----- | --------------------- | -------------------- | ------------ |
 | Lobby | `tsconfig.lobby.json` | `lobby.project.json` | `src/lobby/` |
 | Match | `tsconfig.match.json` | `match.project.json` | `src/match/` |
 
@@ -59,16 +59,18 @@ Flamework auto-discovers decorated classes via `Flamework.addPaths()` in the run
 Each place has its own `shared/network.ts` defining `ClientToServerEvents`, `ServerToClientEvents`, `ClientToServerFunctions`, and `ServerToClientFunctions`. The global `src/shared/` is **not** for networking — those go in the place-specific `shared/`.
 
 **Match place events** (`match/shared/network.ts`):
-- `ReportMatchId(matchId)` — client → server on join (client sends its teleport matchId)
-- `RequestFire(angle, power)` — client → server (player submits their shot)
-- `MatchStarted(player1, player2)` — server → all clients
-- `TurnStarted(player, duration)` — server → all clients
+
+-   `ReportMatchId(matchId)` — client → server on join (client sends its teleport matchId)
+-   `RequestShot(angle, power)` — client → server (player submits their shot)
+-   `MatchStarted(player1, player2)` — server → all clients
+-   `TurnStarted(player, duration)` — server → all clients
 
 Lobby has no active network events yet.
 
 ### Cross-Place Communication
 
 MemoryStore is used to pass `MatchConfig` from Lobby to Match:
+
 1. Lobby generates a unique `matchId`, stores `MatchConfig` in MemoryStore (`"MatchConfigs"` map, 5-min TTL), then teleports players
 2. In Match, the client extracts `matchId` from teleport data and fires `ReportMatchId` to the server
 3. `MatchConfigService` fetches the config from MemoryStore (3 attempts, 0.5s delay), resolves a Promise
@@ -80,9 +82,9 @@ Both real players and AI bots implement `IMatchPlayer` (defined in `match/server
 
 ```typescript
 interface IMatchPlayer {
-  readonly instance: Player | MatchBotInstance
-  loadCharacterAsync(): Promise<Model>
-  waitForFire(timeout: number): Promise<{ angle: number; power: number }>
+	readonly instance: Player | MatchBotInstance;
+	loadCharacterAsync(): Promise<Model>;
+	waitForFire(timeout: number): Promise<{ angle: number; power: number }>;
 }
 ```
 
@@ -91,17 +93,19 @@ interface IMatchPlayer {
 ### Client State Management
 
 The Match client uses **Charm** atoms (`match/client/atoms/`) for reactive state:
-- `matchStateTypeAtom`: `MatchStateType` enum (WaitingForPlayers → Countdown → InProgress)
-- `matchPlayersAtom`: `{ player1, player2 }` — set when `MatchStarted` fires
+
+-   `matchStateTypeAtom`: `MatchStateType` enum (WaitingForPlayers → Countdown → InProgress)
+-   `matchPlayersAtom`: `{ player1, player2 }` — set when `MatchStarted` fires
 
 `MatchController` updates atoms from network events; the React UI subscribes to atoms.
 
 ### React UI (Match Client)
 
 UI is mounted in `match/client/ui/index.ts` and renders screens/components based on atom state. Structure:
-- `ui/screens/` — LoadingScreen, MatchIntroScreen, GameScreen
-- `ui/components/game/` — PlayerHUD
-- `ui/components/intro/` — PlayerBanner
+
+-   `ui/screens/` — LoadingScreen, MatchIntroScreen, GameScreen
+-   `ui/components/game/` — PlayerHUD
+-   `ui/components/intro/` — PlayerBanner
 
 ### Lobby TEST_MODE
 
@@ -109,25 +113,25 @@ UI is mounted in `match/client/ui/index.ts` and renders screens/components based
 
 ## Key Files
 
-| File | Purpose |
-|------|---------|
-| `src/shared/constants/index.ts` | `PLACE_IDS`, `MEMORY_STORE_MAP_NAME`, `MATCH_CONFIG_TTL` |
-| `src/shared/types/index.ts` | `BotDifficulty`, `MatchConfig` |
-| `src/lobby/server/services/LobbyService.ts` | Matchmaking, MemoryStore write, teleport |
-| `src/match/server/services/MatchService.ts` | Turn loop, countdown, match orchestration |
-| `src/match/server/services/PlayerService.ts` | Player join tracking, assignment to roles |
-| `src/match/server/services/MatchConfigService.ts` | MemoryStore fetch, matchId reporting |
-| `src/match/server/classes/MatchBot.ts` | Bot AI — random angle/power after delay |
-| `src/match/client/controllers/MatchController.ts` | Network event → atom updates, game state |
-| `src/match/client/controllers/CameraController.ts` | Scriptable camera, turn transitions |
-| `src/match/client/atoms/index.ts` | Charm atoms for UI reactivity |
-| `src/match/shared/network.ts` | Match place network event definitions |
-| `src/match/server/constants/index.ts` | Turn duration (20s), countdown (3s), bot user IDs, team colors |
-| `src/match/client/constants/index.ts` | Camera FOV (30°), view distance (40 studs) |
+| File                                               | Purpose                                                        |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| `src/shared/constants/index.ts`                    | `PLACE_IDS`, `MEMORY_STORE_MAP_NAME`, `MATCH_CONFIG_TTL`       |
+| `src/shared/types/index.ts`                        | `BotDifficulty`, `MatchConfig`                                 |
+| `src/lobby/server/services/LobbyService.ts`        | Matchmaking, MemoryStore write, teleport                       |
+| `src/match/server/services/MatchService.ts`        | Turn loop, countdown, match orchestration                      |
+| `src/match/server/services/PlayerService.ts`       | Player join tracking, assignment to roles                      |
+| `src/match/server/services/MatchConfigService.ts`  | MemoryStore fetch, matchId reporting                           |
+| `src/match/server/classes/MatchBot.ts`             | Bot AI — random angle/power after delay                        |
+| `src/match/client/controllers/MatchController.ts`  | Network event → atom updates, game state                       |
+| `src/match/client/controllers/CameraController.ts` | Scriptable camera, turn transitions                            |
+| `src/match/client/atoms/index.ts`                  | Charm atoms for UI reactivity                                  |
+| `src/match/shared/network.ts`                      | Match place network event definitions                          |
+| `src/match/server/constants/index.ts`              | Turn duration (20s), countdown (3s), bot user IDs, team colors |
+| `src/match/client/constants/index.ts`              | Camera FOV (30°), view distance (40 studs)                     |
 
 ## Code Style
 
-- Tabs for indentation, tab width 4, print width 120
-- Trailing commas everywhere
-- ESLint with `@typescript-eslint`, `roblox-ts`, and `prettier` plugins
-- Strict TypeScript mode enabled
+-   Tabs for indentation, tab width 4, print width 120
+-   Trailing commas everywhere
+-   ESLint with `@typescript-eslint`, `roblox-ts`, and `prettier` plugins
+-   Strict TypeScript mode enabled
