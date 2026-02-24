@@ -1,5 +1,5 @@
 import { Controller, OnStart } from "@flamework/core";
-import { Players, RunService, TeleportService } from "@rbxts/services";
+import { Players, RunService, StarterGui, TeleportService } from "@rbxts/services";
 import { matchPlayersAtom, matchStateTypeAtom } from "match/client/atoms";
 import { Events } from "match/client/network";
 import { MatchBotInstance, MatchStateType } from "match/shared/types";
@@ -16,6 +16,8 @@ class MatchController implements OnStart {
 	private isFirstTurn = true;
 
 	onStart() {
+		this.configCoreGui();
+
 		try {
 			this.reportMatchId();
 		} catch (err) {
@@ -36,6 +38,17 @@ class MatchController implements OnStart {
 		} else {
 			throw "No matchId found in teleport data";
 		}
+	}
+
+	private configCoreGui() {
+		StarterGui.SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false);
+		StarterGui.SetCoreGuiEnabled(Enum.CoreGuiType.Health, false);
+
+		const disableResetButton = () => {
+			const [success] = pcall(() => StarterGui.SetCore("ResetButtonCallback", false));
+			if (!success) task.delay(1, disableResetButton);
+		};
+		disableResetButton();
 	}
 
 	private onMatchStarted(player1: Player, player2: Player | MatchBotInstance) {
