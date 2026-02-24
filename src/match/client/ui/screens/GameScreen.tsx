@@ -28,7 +28,7 @@ const GameScreen = ({ leftPlayer, rightPlayer }: GameScreenProps): React.Element
 					BackgroundColor={new BrickColor("Bright violet")}
 					BorderSizePixel={0}
 					Position={UDim2.fromScale(0.5, 0)}
-					Size={UDim2.fromScale(0.5, 0.2)}
+					Size={UDim2.fromScale(0.4, 0.2)}
 				>
 					<PlayerHUD
 						AnchorPoint={new Vector2(0, 0.5)}
@@ -44,7 +44,7 @@ const GameScreen = ({ leftPlayer, rightPlayer }: GameScreenProps): React.Element
 						direction={PlayerHUDDirection.Right}
 					/>
 
-					<uiaspectratioconstraint AspectRatio={8} />
+					<uiaspectratioconstraint AspectRatio={6} />
 				</frame>
 
 				<uipadding PaddingTop={new UDim(0.025, 0)} />

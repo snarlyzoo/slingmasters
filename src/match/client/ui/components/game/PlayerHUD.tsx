@@ -74,7 +74,7 @@ const PlayerHUD = ({
 				AnchorPoint={new Vector2(1 - x, 1)}
 				BackgroundTransparency={1}
 				Position={UDim2.fromScale(1 - x, 0.375)}
-				Size={UDim2.fromScale(0.85, 0.35)}
+				Size={UDim2.fromScale(0.8, 0.35)}
 				Font={Enum.Font.DenkOne}
 				Text={player.Name}
 				TextColor3={new Color3(1, 1, 1)}
@@ -90,7 +90,7 @@ const PlayerHUD = ({
 				AnchorPoint={new Vector2(1 - x, 0)}
 				BackgroundColor3={new BrickColor("Bright violet").Color.Lerp(new Color3(0, 0, 0), 0.5)}
 				Position={UDim2.fromScale(1 - x, 0.375)}
-				Size={UDim2.fromScale(0.95, 0.45)}
+				Size={UDim2.fromScale(0.925, 0.45)}
 			>
 				<frame
 					AnchorPoint={new Vector2(x, 0.5)}

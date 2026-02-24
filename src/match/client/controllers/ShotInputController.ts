@@ -12,34 +12,88 @@ class ShotInputController implements OnStart {
 
 	getShotInput(): Promise<{ angle: number; power: number }> {
 		return new Promise((resolve, _, onCancel) => {
-			const connections: RBXScriptConnection[] = [];
-			const cleanup = () => {
-				trajectoryPreviewAtom(undefined);
-				connections.forEach((conn) => conn.Disconnect());
+			const inputConnections: RBXScriptConnection[] = [];
+			const clearInputConnections = () => {
+				inputConnections.forEach((connection) => connection.Disconnect());
+				inputConnections.clear();
 			};
 
-			let touchStarted = false;
-			const startConn = UserInputService.TouchStarted.Connect((touch, processed) => {
-				if (processed || touchStarted) return;
-				touchStarted = true;
+			const cleanup = () => {
+				trajectoryPreviewAtom(undefined);
+				clearInputConnections();
+				prefferedInputConnection.Disconnect();
+			};
 
-				const startPosition = touch.Position;
-				const moveConn = UserInputService.TouchMoved.Connect((moveTouch, moveProcessed) => {
-					if (moveProcessed || moveTouch !== touch) return;
-					trajectoryPreviewAtom(this.calculateShot(startPosition, moveTouch.Position));
+			const setupGamepadInput = () => {
+				// TODO: Implement gamepad input handling
+			};
+
+			const setupMouseInput = () => {
+				let startPosition: Vector3 | undefined;
+				const startConn = UserInputService.InputBegan.Connect((input, processed) => {
+					if (processed || input.UserInputType !== Enum.UserInputType.MouseButton1) return;
+					startPosition = input.Position;
 				});
-				const endConn = UserInputService.TouchEnded.Connect((endTouch, endProcessed) => {
-					if (endProcessed || endTouch !== touch) return;
+				const moveConn = UserInputService.InputChanged.Connect((input, processed) => {
+					if (processed || input.UserInputType !== Enum.UserInputType.MouseMovement || !startPosition) return;
+					trajectoryPreviewAtom(this.calculateShot(startPosition, input.Position));
+				});
+				const endConn = UserInputService.InputEnded.Connect((input, processed) => {
+					if (processed || input.UserInputType !== Enum.UserInputType.MouseButton1 || !startPosition) return;
 
-					const { angle, power } = this.calculateShot(startPosition, endTouch.Position);
+					const { angle, power } = this.calculateShot(startPosition, input.Position);
 					if (power > 0) {
 						resolve({ angle, power });
 						cleanup();
 					}
 				});
-				connections.push(moveConn, endConn);
-			});
-			connections.push(startConn);
+				inputConnections.push(startConn, moveConn, endConn);
+			};
+
+			const setupTouchInput = () => {
+				let touchStarted = false;
+				const startConn = UserInputService.TouchStarted.Connect((touch, processed) => {
+					if (processed || touchStarted) return;
+					touchStarted = true;
+
+					const startPosition = touch.Position;
+					const moveConn = UserInputService.TouchMoved.Connect((moveTouch, moveProcessed) => {
+						if (moveProcessed || moveTouch !== touch) return;
+						trajectoryPreviewAtom(this.calculateShot(startPosition, moveTouch.Position));
+					});
+					const endConn = UserInputService.TouchEnded.Connect((endTouch, endProcessed) => {
+						if (endProcessed || endTouch !== touch) return;
+
+						const { angle, power } = this.calculateShot(startPosition, endTouch.Position);
+						if (power > 0) {
+							resolve({ angle, power });
+							cleanup();
+						}
+					});
+					inputConnections.push(moveConn, endConn);
+				});
+				inputConnections.push(startConn);
+			};
+
+			const setupInputHandlers = () => {
+				trajectoryPreviewAtom(undefined);
+				clearInputConnections();
+
+				switch (UserInputService.PreferredInput) {
+					case Enum.PreferredInput.Gamepad:
+						setupGamepadInput();
+						break;
+					case Enum.PreferredInput.KeyboardAndMouse:
+						setupMouseInput();
+						break;
+					case Enum.PreferredInput.Touch:
+						setupTouchInput();
+						break;
+				}
+			};
+			const prefferedInputConnection =
+				UserInputService.GetPropertyChangedSignal("PreferredInput").Connect(setupInputHandlers);
+			setupInputHandlers();
 
 			onCancel(cleanup);
 		});
