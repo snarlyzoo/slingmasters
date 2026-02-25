@@ -1,6 +1,6 @@
 import { Controller, OnStart } from "@flamework/core";
 import { Players, RunService, StarterGui, TeleportService } from "@rbxts/services";
-import { matchPlayersAtom, matchStateTypeAtom } from "match/client/atoms";
+import { activePlayerAtom, matchPlayersAtom, matchStateTypeAtom } from "match/client/atoms";
 import { Events } from "match/client/network";
 import { MatchBotInstance, MatchStateType } from "match/shared/types";
 import CameraController from "./CameraController";
@@ -71,6 +71,8 @@ class MatchController implements OnStart {
 			const { player1, player2 } = matchPlayers;
 			const [activePlayer, otherPlayer] =
 				player.UserId === player1.UserId ? [player1, player2] : [player2, player1];
+
+			activePlayerAtom(activePlayer);
 
 			const activePlayerCharacter = activePlayer.Character;
 			assert(activePlayerCharacter, `Character not found for ${activePlayer.Name}`);

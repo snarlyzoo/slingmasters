@@ -1,6 +1,8 @@
-import React, { Fragment, useEffect, useState } from "@rbxts/react";
+import React, { Fragment, useMemo } from "@rbxts/react";
+import { useAtom } from "@rbxts/react-charm";
 import { Players } from "@rbxts/services";
-import { PlayerHUD, PlayerHUDDirection, TrajectoryPreview } from "match/client/ui/components/game";
+import { activePlayerAtom } from "match/client/atoms";
+import { OffScreenIndicator, PlayerHUD, PlayerHUDDirection, TrajectoryPreview } from "match/client/ui/components/game";
 import { MatchBotInstance } from "match/shared/types";
 
 interface GameScreenProps {
@@ -9,15 +11,16 @@ interface GameScreenProps {
 }
 
 const GameScreen = ({ leftPlayer, rightPlayer }: GameScreenProps): React.Element => {
-	const [localPlayerCharacter, setLocalPlayerCharacter] = useState<Model | undefined>(undefined);
+	const activePlayer = useAtom(activePlayerAtom);
 
-	useEffect(() => {
+	const otherPlayer = useMemo(() => {
+		return activePlayer === leftPlayer ? rightPlayer : leftPlayer;
+	}, [activePlayer, leftPlayer, rightPlayer]);
+
+	const localPlayerCharacter = useMemo(() => {
 		const localPlayer = Players.LocalPlayer;
-		if (leftPlayer !== localPlayer && rightPlayer !== localPlayer) return;
-
-		if (localPlayer.Character) setLocalPlayerCharacter(localPlayer.Character);
-		const connection = localPlayer.CharacterAdded.Connect((character) => setLocalPlayerCharacter(character));
-		return () => connection.Disconnect();
+		if (localPlayer === leftPlayer || localPlayer === rightPlayer) return localPlayer.Character;
+		return undefined;
 	}, [leftPlayer, rightPlayer]);
 
 	return (
@@ -48,6 +51,8 @@ const GameScreen = ({ leftPlayer, rightPlayer }: GameScreenProps): React.Element
 				</frame>
 
 				<uipadding PaddingTop={new UDim(0.025, 0)} />
+
+				<OffScreenIndicator player={otherPlayer} />
 			</screengui>
 
 			{localPlayerCharacter && <TrajectoryPreview Adornee={localPlayerCharacter} />}
