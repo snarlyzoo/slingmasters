@@ -10,3 +10,12 @@ export type MatchBotInstance = {
 	TeamColor: BrickColor;
 	Character: Model | undefined;
 };
+
+export interface Projectile {
+	origin: Vector3;
+	forward: Vector3;
+	angle: number;
+	power: number;
+	t: number;
+	raycastParams: RaycastParams;
+}

@@ -1,16 +1,18 @@
 import { Controller, OnStart } from "@flamework/core";
-import { Players, RunService, StarterGui, TeleportService } from "@rbxts/services";
+import { Players, RunService, StarterGui, TeleportService, Workspace } from "@rbxts/services";
 import { activePlayerAtom, matchPlayersAtom, matchStateTypeAtom } from "match/client/atoms";
 import { Events } from "match/client/network";
 import { MatchBotInstance, MatchStateType } from "match/shared/types";
 import CameraController from "./CameraController";
 import ShotInputController from "./ShotInputController";
+import ProjectileController from "./ProjectileController";
 
 @Controller()
 class MatchController implements OnStart {
 	constructor(
 		private readonly cameraController: CameraController,
 		private readonly shotInputController: ShotInputController,
+		private readonly projectileController: ProjectileController,
 	) {}
 
 	private isFirstTurn = true;
@@ -26,6 +28,9 @@ class MatchController implements OnStart {
 
 		Events.MatchStarted.connect((player1, player2) => this.onMatchStarted(player1, player2));
 		Events.TurnStarted.connect((player) => this.onTurnStarted(player));
+
+		Events.ProjectileFired.connect((...args) => this.onProjectileFired(...args));
+		Events.ProjectileLanded.connect((projectileId) => this.onProjectileLanded(projectileId));
 	}
 
 	private reportMatchId() {
@@ -95,11 +100,54 @@ class MatchController implements OnStart {
 
 			if (activePlayer === Players.LocalPlayer) {
 				const { angle, power } = await this.shotInputController.getShotInput();
+
+				const raycastParams = new RaycastParams();
+				raycastParams.FilterDescendantsInstances = [activePlayerCharacter];
+				raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
+
+				const pivot = activePlayerCharacter.GetPivot();
+				this.projectileController.fireProjectile(pivot.Position, pivot.LookVector, angle, power, raycastParams);
+
 				Events.RequestShot(angle, power);
 			}
 		} catch (err) {
 			warn(`Failed to play turn: ${err}`);
 		}
+	}
+
+	private onProjectileFired(
+		player: Player | MatchBotInstance,
+		projectileId: string,
+		origin: Vector3,
+		forward: Vector3,
+		angle: number,
+		power: number,
+		timestamp: number,
+	) {
+		if (player === Players.LocalPlayer) {
+			this.projectileController.remapLocalProjectile(projectileId);
+			return;
+		}
+
+		const raycastParams = new RaycastParams();
+		raycastParams.FilterDescendantsInstances = player.Character ? [player.Character] : [];
+		raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
+
+		const startT = Workspace.GetServerTimeNow() - timestamp;
+
+		this.projectileController.simulateProjectile(
+			projectileId,
+			origin,
+			forward,
+			angle,
+			power,
+			raycastParams,
+			startT,
+		);
+	}
+
+	private onProjectileLanded(projectileId: string) {
+		this.projectileController.destroyProjectile(projectileId);
 	}
 }
 

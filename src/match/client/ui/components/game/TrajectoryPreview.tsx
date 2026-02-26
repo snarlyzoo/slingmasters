@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useMemo, useRef, useState } from "@rbxts/react";
+import React, { Fragment, useEffect, useMemo, useRef } from "@rbxts/react";
 import { useAtom } from "@rbxts/react-charm";
 import { RunService, Workspace } from "@rbxts/services";
 import { trajectoryPreviewAtom } from "match/client/atoms";
@@ -7,7 +7,8 @@ import {
 	TRAJECTORY_PREVIEW_DOT_INTERVAL,
 	TRAJECTORY_PREVIEW_DOT_MARCH_SPEED,
 } from "match/client/constants";
-import { STUDS_PER_SECOND } from "match/shared/constants";
+import { PROJECTILE_STUDS_PER_SECOND } from "match/shared/constants";
+import { calculatePosition, calculateVelocity } from "match/shared/utils";
 
 interface ShotStatProps {
 	AnchorPoint?: Vector2;
@@ -68,21 +69,17 @@ const TrajectoryPreview = ({ Adornee }: TrajectoryPreviewProps): React.Element =
 		const right = forward.Cross(Vector3.yAxis).Unit;
 		const up = right.Cross(forward).Unit;
 
-		const speed = power * STUDS_PER_SECOND;
+		const speed = power * PROJECTILE_STUDS_PER_SECOND;
 
-		const velocityForward = math.cos(angle) * speed;
-		const velocityUp = math.sin(angle) * speed;
+		const velocity = forward.mul(math.cos(angle) * speed).add(up.mul(math.sin(angle) * speed));
+		const acceleration = new Vector3(0, -Workspace.Gravity, 0);
 
 		const positions: Vector3[] = [];
-		for (let i = 0; i < dotCount; i++) {
-			const t = i * TRAJECTORY_PREVIEW_DOT_INTERVAL;
-			const f = velocityForward * t;
-			const u = velocityUp * t - 0.5 * Workspace.Gravity * t * t;
-			positions.push(origin.add(forward.mul(f)).add(up.mul(u)));
-		}
+		for (let i = 0; i < dotCount; i++)
+			positions.push(calculatePosition(origin, velocity, acceleration, i * TRAJECTORY_PREVIEW_DOT_INTERVAL));
 
 		const tLast = (dotCount - 1) * TRAJECTORY_PREVIEW_DOT_INTERVAL;
-		const tailVelocity = forward.mul(velocityForward).add(up.mul(velocityUp - Workspace.Gravity * tLast));
+		const tailVelocity = calculateVelocity(velocity, acceleration, tLast);
 
 		return { dotCount, positions, tailVelocity };
 	}, [Adornee, trajectoryPreview]);

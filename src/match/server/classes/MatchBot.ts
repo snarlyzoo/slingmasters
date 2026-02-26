@@ -7,6 +7,8 @@ import { BotDifficulty } from "shared/types";
 class MatchBot implements IMatchPlayer {
 	readonly instance: MatchBotInstance;
 
+	forward = new Vector3();
+
 	constructor(private readonly difficulty: BotDifficulty, teamColor: BrickColor) {
 		const userId = MATCH_BOT_USER_IDS[math.random(0, MATCH_BOT_USER_IDS.size() - 1)];
 		this.instance = {
@@ -28,7 +30,7 @@ class MatchBot implements IMatchPlayer {
 			const spawnLocation = Workspace.GetChildren()
 				.filter((child) => child.IsA("SpawnLocation"))
 				.find((spawnLocation) => spawnLocation.TeamColor === this.instance.TeamColor);
-			if (spawnLocation) this.instance.Character.PivotTo(spawnLocation.CFrame);
+			if (spawnLocation) this.instance.Character.PivotTo(CFrame.lookAlong(spawnLocation.Position, this.forward));
 
 			return this.instance.Character;
 		});

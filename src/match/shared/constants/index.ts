@@ -1,1 +1,3 @@
-export const STUDS_PER_SECOND = 300;
+export const PROJECTILE_LIFETIME = 10;
+export const PROJECTILE_SPHERECAST_RADIUS = 0.5;
+export const PROJECTILE_STUDS_PER_SECOND = 300;

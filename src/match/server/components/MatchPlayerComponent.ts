@@ -5,10 +5,15 @@ import { IMatchPlayer } from "match/server/types";
 
 @Component()
 class MatchPlayerComponent extends BaseComponent<{}, Player> implements OnStart, IMatchPlayer {
+	forward = new Vector3();
+
 	onStart() {}
 
 	async loadCharacterAsync(): Promise<Model> {
-		const promise = Promise.fromEvent(this.instance.CharacterAdded);
+		const promise = Promise.fromEvent(this.instance.CharacterAdded).andThen((character) => {
+			character.PivotTo(CFrame.lookAlong(character.GetPivot().Position, this.forward));
+			return character;
+		});
 		this.instance.LoadCharacterAsync();
 		return promise;
 	}
