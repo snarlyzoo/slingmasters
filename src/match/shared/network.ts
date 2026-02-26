@@ -20,7 +20,7 @@ interface ServerToClientEvents {
 		power: number,
 		timestamp: number,
 	) => void;
-	ProjectileLanded: (projectileId: string) => void;
+	ProjectileLanded: (projectileId: string, hitPlayer: Player | MatchBotInstance | undefined) => void;
 }
 
 interface ClientToServerFunctions {}

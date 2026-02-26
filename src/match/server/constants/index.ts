@@ -10,3 +10,4 @@ export const MATCH_BOT_USER_IDS = [156];
 
 export const MATCH_COUNTDOWN_DURATION = 3;
 export const PLAYER_TURN_DURATION = 30;
+export const PLAYER_POST_TURN_DELAY = 2;

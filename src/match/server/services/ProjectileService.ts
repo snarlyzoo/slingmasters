@@ -25,7 +25,7 @@ class ProjectileService implements OnTick {
 			const raycastResult = Workspace.Spherecast(
 				position,
 				PROJECTILE_SPHERECAST_RADIUS,
-				velocity,
+				velocity.mul(dt),
 				projectile.raycastParams,
 			);
 			if (raycastResult) {

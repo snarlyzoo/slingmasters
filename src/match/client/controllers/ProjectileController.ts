@@ -5,6 +5,8 @@ import { Projectile } from "match/shared/types";
 import { computeProjectileState } from "match/shared/utils";
 
 interface ClientProjectile extends Projectile {
+	position: Vector3;
+	velocity: Vector3;
 	pvInstance: PVInstance;
 }
 
@@ -25,7 +27,7 @@ class ProjectileController implements OnRender {
 			const raycastResult = Workspace.Spherecast(
 				position,
 				PROJECTILE_SPHERECAST_RADIUS,
-				velocity,
+				velocity.mul(dt),
 				projectile.raycastParams,
 			);
 			if (raycastResult) {
@@ -40,6 +42,8 @@ class ProjectileController implements OnRender {
 
 			projectile.pvInstance.PivotTo(CFrame.lookAlong(position, velocity));
 
+			projectile.position = position;
+			projectile.velocity = velocity;
 			projectile.t += dt;
 		}
 	}
@@ -52,7 +56,17 @@ class ProjectileController implements OnRender {
 		raycastParams: RaycastParams,
 	): void {
 		const pvInstance = this.createProjectileVisual();
-		this.projectiles.set("__local", { origin, forward, angle, power, t: 0, raycastParams, pvInstance });
+		this.projectiles.set("__local", {
+			origin,
+			forward,
+			angle,
+			power,
+			t: 0,
+			raycastParams,
+			position: origin,
+			velocity: new Vector3(),
+			pvInstance,
+		});
 	}
 
 	simulateProjectile(
@@ -71,6 +85,8 @@ class ProjectileController implements OnRender {
 			power,
 			t: startT,
 			raycastParams,
+			position: origin,
+			velocity: new Vector3(),
 			pvInstance: this.createProjectileVisual(),
 		});
 	}
@@ -89,6 +105,10 @@ class ProjectileController implements OnRender {
 
 		projectile.pvInstance.Destroy();
 		this.projectiles.delete(id);
+	}
+
+	getProjectile(id: string): ClientProjectile | undefined {
+		return this.projectiles.get(id);
 	}
 
 	private createProjectileVisual(): PVInstance {

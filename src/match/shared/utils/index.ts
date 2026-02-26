@@ -1,3 +1,4 @@
+//!native
 import { Workspace } from "@rbxts/services";
 import { PROJECTILE_STUDS_PER_SECOND } from "match/shared/constants";
 

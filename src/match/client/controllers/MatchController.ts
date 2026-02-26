@@ -30,7 +30,7 @@ class MatchController implements OnStart {
 		Events.TurnStarted.connect((player) => this.onTurnStarted(player));
 
 		Events.ProjectileFired.connect((...args) => this.onProjectileFired(...args));
-		Events.ProjectileLanded.connect((projectileId) => this.onProjectileLanded(projectileId));
+		Events.ProjectileLanded.connect((projectileId, hitPlayer) => this.onProjectileLanded(projectileId, hitPlayer));
 	}
 
 	private reportMatchId() {
@@ -126,28 +126,37 @@ class MatchController implements OnStart {
 	) {
 		if (player === Players.LocalPlayer) {
 			this.projectileController.remapLocalProjectile(projectileId);
-			return;
+		} else {
+			const raycastParams = new RaycastParams();
+			raycastParams.FilterDescendantsInstances = player.Character ? [player.Character] : [];
+			raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
+
+			const startT = Workspace.GetServerTimeNow() - timestamp;
+
+			this.projectileController.simulateProjectile(
+				projectileId,
+				origin,
+				forward,
+				angle,
+				power,
+				raycastParams,
+				startT,
+			);
 		}
 
-		const raycastParams = new RaycastParams();
-		raycastParams.FilterDescendantsInstances = player.Character ? [player.Character] : [];
-		raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
-
-		const startT = Workspace.GetServerTimeNow() - timestamp;
-
-		this.projectileController.simulateProjectile(
-			projectileId,
-			origin,
-			forward,
-			angle,
-			power,
-			raycastParams,
-			startT,
-		);
+		this.cameraController.setTrackingProjectile(projectileId);
 	}
 
-	private onProjectileLanded(projectileId: string) {
+	private onProjectileLanded(projectileId: string, hitPlayer: Player | MatchBotInstance | undefined) {
 		this.projectileController.destroyProjectile(projectileId);
+		this.cameraController.setTrackingProjectile(undefined);
+
+		if (hitPlayer) {
+			const character = hitPlayer.Character;
+			if (!character) return;
+
+			this.cameraController.playHoldOnTarget(character.GetPivot().Position);
+		}
 	}
 }
 

@@ -3,10 +3,16 @@ import { Service, OnStart } from "@flamework/core";
 import { Workspace } from "@rbxts/services";
 import MatchBot from "match/server/classes/MatchBot";
 import MatchPlayerComponent from "match/server/components/MatchPlayerComponent";
-import { MATCH_COUNTDOWN_DURATION, PLAYER_TURN_DURATION, TEAM_ONE_COLOR, TEAM_TWO_COLOR } from "match/server/constants";
+import {
+	MATCH_COUNTDOWN_DURATION,
+	PLAYER_POST_TURN_DELAY,
+	PLAYER_TURN_DURATION,
+	TEAM_ONE_COLOR,
+	TEAM_TWO_COLOR,
+} from "match/server/constants";
 import { Events } from "match/server/network";
 import { IMatchPlayer } from "match/server/types";
-import { MatchStateType } from "match/shared/types";
+import { MatchBotInstance, MatchStateType } from "match/shared/types";
 import { MatchConfig } from "shared/types";
 import MatchConfigService from "./MatchConfigService";
 import PlayerService from "./PlayerService";
@@ -135,6 +141,8 @@ class MatchService implements OnStart {
 			);
 
 			const raycastResult = await projectilePromise;
+
+			let hitPlayer: Player | MatchBotInstance | undefined;
 			if (raycastResult) {
 				const hitCharacter = raycastResult.Instance.Parent;
 				const humanoid = hitCharacter?.FindFirstChildOfClass("Humanoid");
@@ -144,9 +152,13 @@ class MatchService implements OnStart {
 					const damage = 25; // TODO: Calculate damage based on angle/power/etc.
 					humanoid.TakeDamage(damage);
 					print(`${activePlayer.instance.Name} hit ${otherPlayer.instance.Name} for ${damage} damage!`);
+
+					hitPlayer = otherPlayer.instance;
 				}
 			}
-			Events.ProjectileLanded.broadcast(projectileId);
+			Events.ProjectileLanded.broadcast(projectileId, hitPlayer);
+
+			await Promise.delay(PLAYER_POST_TURN_DELAY);
 		} catch (err) {
 			warn(`Turn failed for ${activePlayer.instance.Name}: ${err}`);
 		}
