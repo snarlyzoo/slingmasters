@@ -1,66 +1,141 @@
-import { Service, OnTick } from "@flamework/core";
+import { Service, OnStart } from "@flamework/core";
 import { HttpService, Workspace } from "@rbxts/services";
-import { PROJECTILE_LIFETIME, PROJECTILE_SPHERECAST_RADIUS } from "match/shared/constants";
-import { Projectile } from "match/shared/types";
-import { computeProjectileState } from "match/shared/utils";
-
-interface ServerProjectile extends Projectile {
-	resolve: (result: RaycastResult | undefined) => void;
-}
+import { Events, Functions } from "match/server/network";
+import { ProjectileRecord } from "match/server/types";
+import WeaponComponent from "match/shared/components/WeaponComponent";
 
 @Service()
-class ProjectileService implements OnTick {
-	private projectiles = new Map<string, ServerProjectile>();
-
-	onTick(dt: number) {
-		for (const [id, projectile] of this.projectiles) {
-			const { position, velocity } = computeProjectileState(
-				projectile.origin,
-				projectile.forward,
-				projectile.angle,
-				projectile.power,
-				projectile.t,
-			);
-
-			const raycastResult = Workspace.Spherecast(
-				position,
-				PROJECTILE_SPHERECAST_RADIUS,
-				velocity.mul(dt),
-				projectile.raycastParams,
-			);
-			if (raycastResult) {
-				projectile.resolve(raycastResult);
-				this.projectiles.delete(id);
-			}
-
-			if (projectile.t >= PROJECTILE_LIFETIME) {
-				projectile.resolve(undefined);
-				this.projectiles.delete(id);
-			}
-			projectile.t += dt;
+class ProjectileService implements OnStart {
+	private pendingProjectileFire = new Map<
+		Player,
+		{
+			resolve: (value: { id: string; projectileRecord: ProjectileRecord }) => void;
+			reject: (reason: string) => void;
+			timer: thread;
+			validate?: (record: ProjectileRecord) => string | undefined;
 		}
+	>();
+	private pendingProjectileHitRegistration = new Map<
+		string,
+		{
+			resolve: (value: {
+				hitPosition: Vector3 | undefined;
+				hitInstance: Instance | undefined;
+				timestamp: number;
+			}) => void;
+			timer: thread;
+		}
+	>();
+
+	onStart() {
+		Functions.FireProjectile.setCallback((...args) => this.onFireProjectile(...args));
+
+		Events.RegisterProjectileHit.connect((_, projectileId, hitPosition, hitInstance, timestamp) =>
+			this.onRegisterProjectileHit(projectileId, hitPosition, hitInstance, timestamp),
+		);
 	}
 
-	simulateProjectile(
+	waitForProjectileFire(
+		player: Player,
+		timeout: number,
+		validate?: (record: ProjectileRecord) => string | undefined,
+	): Promise<{ id: string; projectileRecord: ProjectileRecord }> {
+		return new Promise((resolve, reject, onCancel) => {
+			const timer = task.delay(timeout, () => {
+				this.pendingProjectileFire.delete(player);
+				reject("Timed out waiting for projectile fire");
+			});
+
+			this.pendingProjectileFire.set(player, { resolve, reject, timer, validate });
+
+			onCancel(() => {
+				this.pendingProjectileFire.delete(player);
+				task.cancel(timer);
+			});
+		});
+	}
+
+	waitForProjectileHitRegistration(
+		id: string,
+		weapon: WeaponComponent,
+	): Promise<{ hitPosition: Vector3 | undefined; hitInstance: Instance | undefined; timestamp: number }> {
+		return new Promise((resolve, _, onCancel) => {
+			const timer = task.delay(weapon.attributes.ProjectileLifetime, () => {
+				this.pendingProjectileHitRegistration.delete(id);
+				resolve({ hitPosition: undefined, hitInstance: undefined, timestamp: Workspace.GetServerTimeNow() });
+			});
+
+			this.pendingProjectileHitRegistration.set(id, { resolve, timer });
+
+			onCancel(() => {
+				this.pendingProjectileHitRegistration.delete(id);
+				task.cancel(timer);
+			});
+		});
+	}
+
+	private onFireProjectile(
+		player: Player,
 		origin: Vector3,
 		forward: Vector3,
 		angle: number,
 		power: number,
-		raycastParams: RaycastParams,
-	): { id: string; promise: Promise<RaycastResult | undefined> } {
+		timestamp: number,
+	) {
+		const pending = this.pendingProjectileFire.get(player);
+		if (!pending) return;
+
 		const id = HttpService.GenerateGUID(false);
-		const promise = new Promise<RaycastResult | undefined>((resolve) =>
-			this.projectiles.set(id, {
-				origin,
-				forward,
-				angle,
-				power,
-				t: 0,
-				raycastParams,
-				resolve,
-			}),
-		);
-		return { id, promise };
+
+		if (!player.Character) {
+			task.cancel(pending.timer);
+			pending.reject("Character not found");
+			this.pendingProjectileFire.delete(player);
+			return undefined;
+		}
+
+		const raycastParams = new RaycastParams();
+		raycastParams.FilterDescendantsInstances = [player.Character];
+		raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
+
+		const projectileRecord: ProjectileRecord = {
+			origin,
+			forward,
+			angle,
+			power,
+			raycastParams,
+			timestamp,
+		};
+
+		if (pending.validate) {
+			const error = pending.validate(projectileRecord);
+			if (error) {
+				task.cancel(pending.timer);
+				pending.reject(error);
+				this.pendingProjectileFire.delete(player);
+				return undefined;
+			}
+		}
+
+		task.cancel(pending.timer);
+		pending.resolve({ id, projectileRecord });
+		this.pendingProjectileFire.delete(player);
+
+		return id;
+	}
+
+	private onRegisterProjectileHit(
+		projectileId: string,
+		hitPosition: Vector3,
+		hitInstance: Instance,
+		timestamp: number,
+	) {
+		const pending = this.pendingProjectileHitRegistration.get(projectileId);
+		if (!pending) return;
+
+		task.cancel(pending.timer);
+		pending.resolve({ hitPosition, hitInstance, timestamp });
+		this.pendingProjectileHitRegistration.delete(projectileId);
 	}
 }
 

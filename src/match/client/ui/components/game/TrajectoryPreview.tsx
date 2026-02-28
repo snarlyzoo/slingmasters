@@ -7,8 +7,7 @@ import {
 	TRAJECTORY_PREVIEW_DOT_INTERVAL,
 	TRAJECTORY_PREVIEW_DOT_MARCH_SPEED,
 } from "match/client/constants";
-import { PROJECTILE_STUDS_PER_SECOND } from "match/shared/constants";
-import { calculatePosition, calculateVelocity } from "match/shared/utils";
+import { calculatePosition, calculateVelocity, findFirstChildWithTag } from "match/shared/utils";
 
 interface ShotStatProps {
 	AnchorPoint?: Vector2;
@@ -59,7 +58,7 @@ const TrajectoryPreview = ({ Adornee }: TrajectoryPreviewProps): React.Element =
 
 	const arcParams = useMemo(() => {
 		if (!trajectoryPreview) return undefined;
-		const { angle, power } = trajectoryPreview;
+		const { angle, power, projectileSpeed, projectileAcceleration } = trajectoryPreview;
 
 		const dotCount = math.max(4, math.floor(power * TRAJECTORY_PREVIEW_DOT_COUNT));
 
@@ -69,10 +68,9 @@ const TrajectoryPreview = ({ Adornee }: TrajectoryPreviewProps): React.Element =
 		const right = forward.Cross(Vector3.yAxis).Unit;
 		const up = right.Cross(forward).Unit;
 
-		const speed = power * PROJECTILE_STUDS_PER_SECOND;
-
+		const speed = power * projectileSpeed;
 		const velocity = forward.mul(math.cos(angle) * speed).add(up.mul(math.sin(angle) * speed));
-		const acceleration = new Vector3(0, -Workspace.Gravity, 0);
+		const acceleration = projectileAcceleration;
 
 		const positions: Vector3[] = [];
 		for (let i = 0; i < dotCount; i++)

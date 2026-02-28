@@ -2,6 +2,7 @@ import { Controller, OnStart } from "@flamework/core";
 import { UserInputService } from "@rbxts/services";
 import { trajectoryPreviewAtom } from "match/client/atoms";
 import { MAX_SHOT_DRAG_SCALE, MIN_SHOT_DRAG_DISTANCE } from "match/client/constants";
+import WeaponComponent from "match/shared/components/WeaponComponent";
 import CameraController from "./CameraController";
 
 @Controller()
@@ -10,7 +11,7 @@ class ShotInputController implements OnStart {
 
 	onStart() {}
 
-	getShotInput(): Promise<{ angle: number; power: number }> {
+	getShotInput(weapon: WeaponComponent): Promise<{ angle: number; power: number }> {
 		return new Promise((resolve, _, onCancel) => {
 			const inputConnections: RBXScriptConnection[] = [];
 			const clearInputConnections = () => {
@@ -36,7 +37,10 @@ class ShotInputController implements OnStart {
 				});
 				const moveConn = UserInputService.InputChanged.Connect((input, processed) => {
 					if (processed || input.UserInputType !== Enum.UserInputType.MouseMovement || !startPosition) return;
-					trajectoryPreviewAtom(this.calculateShot(startPosition, input.Position));
+					const { angle, power } = this.calculateShot(startPosition, input.Position);
+					const projectileSpeed = weapon.attributes.ProjectileSpeed;
+					const projectileAcceleration = weapon.attributes.ProjectileAcceleration;
+					trajectoryPreviewAtom({ angle, power, projectileSpeed, projectileAcceleration });
 				});
 				const endConn = UserInputService.InputEnded.Connect((input, processed) => {
 					if (processed || input.UserInputType !== Enum.UserInputType.MouseButton1 || !startPosition) return;
@@ -59,7 +63,10 @@ class ShotInputController implements OnStart {
 					const startPosition = touch.Position;
 					const moveConn = UserInputService.TouchMoved.Connect((moveTouch, moveProcessed) => {
 						if (moveProcessed || moveTouch !== touch) return;
-						trajectoryPreviewAtom(this.calculateShot(startPosition, moveTouch.Position));
+						const { angle, power } = this.calculateShot(startPosition, moveTouch.Position);
+						const projectileSpeed = weapon.attributes.ProjectileSpeed;
+						const projectileAcceleration = weapon.attributes.ProjectileAcceleration;
+						trajectoryPreviewAtom({ angle, power, projectileSpeed, projectileAcceleration });
 					});
 					const endConn = UserInputService.TouchEnded.Connect((endTouch, endProcessed) => {
 						if (endProcessed || endTouch !== touch) return;

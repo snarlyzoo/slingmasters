@@ -4,7 +4,12 @@ import { MatchBotInstance } from "./types";
 interface ClientToServerEvents {
 	ReportMatchId: (matchId: string) => void;
 
-	RequestShot: (angle: number, power: number) => void;
+	RegisterProjectileHit: (
+		projectileId: string,
+		hitPosition: Vector3,
+		hitInstance: Instance,
+		timestamp: number,
+	) => void;
 }
 
 interface ServerToClientEvents {
@@ -13,17 +18,25 @@ interface ServerToClientEvents {
 
 	ProjectileFired: (
 		player: Player | MatchBotInstance,
+		weaponInstance: Tool,
 		projectileId: string,
 		origin: Vector3,
 		forward: Vector3,
 		angle: number,
 		power: number,
-		timestamp: number,
 	) => void;
-	ProjectileLanded: (projectileId: string, hitPlayer: Player | MatchBotInstance | undefined) => void;
+	ProjectileHit: (projectileId: string) => void;
 }
 
-interface ClientToServerFunctions {}
+interface ClientToServerFunctions {
+	FireProjectile: (
+		origin: Vector3,
+		forward: Vector3,
+		angle: number,
+		power: number,
+		timestamp: number,
+	) => string | undefined;
+}
 
 interface ServerToClientFunctions {}
 

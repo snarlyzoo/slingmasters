@@ -60,7 +60,7 @@ const OffScreenIndicator = ({ player }: OffScreenIndicatorProps): React.Element 
 			const dy = sy - cy;
 
 			const edgePaddingX = frameRef.current.AbsoluteSize.X;
-			const edgePaddingY = frameRef.current.AbsoluteSize.Y / 2;
+			const edgePaddingY = frameRef.current.AbsoluteSize.Y;
 
 			const scaleX = dx !== 0 ? (cx - edgePaddingX) / math.abs(dx) : math.huge;
 			const scaleY = dy !== 0 ? (cy - edgePaddingY) / math.abs(dy) : math.huge;
@@ -118,7 +118,7 @@ const OffScreenIndicator = ({ player }: OffScreenIndicatorProps): React.Element 
 				BackgroundTransparency={1}
 				Position={UDim2.fromScale(0.5, 0.5)}
 				Rotation={rotationBinding}
-				Size={UDim2.fromScale(1.75, 0.75)}
+				Size={UDim2.fromScale(1.5, 0.75)}
 				Font={Enum.Font.DenkOne}
 				RichText={true}
 				Text={">"}

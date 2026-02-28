@@ -5,6 +5,9 @@ import MatchBot from "match/server/classes/MatchBot";
 import MatchPlayerComponent from "match/server/components/MatchPlayerComponent";
 import {
 	MATCH_COUNTDOWN_DURATION,
+	MAX_ANGLE_ERROR,
+	MAX_ORIGIN_ERROR,
+	PING_ERROR_TOLERANCE,
 	PLAYER_POST_TURN_DELAY,
 	PLAYER_TURN_DURATION,
 	TEAM_ONE_COLOR,
@@ -17,6 +20,8 @@ import { MatchConfig } from "shared/types";
 import MatchConfigService from "./MatchConfigService";
 import PlayerService from "./PlayerService";
 import ProjectileService from "./ProjectileService";
+import { ServerSender } from "@flamework/networking/out/events/types";
+import { calculatePosition } from "match/shared/utils";
 
 @Service()
 class MatchService implements OnStart {
@@ -59,7 +64,11 @@ class MatchService implements OnStart {
 			this.matchPlayer1 = this.components.addComponent<MatchPlayerComponent>(
 				await this.playerService.waitForPlayer(),
 			);
-			this.matchPlayer2 = new MatchBot(this.matchConfig.player2Config.difficulty, TEAM_TWO_COLOR);
+			this.matchPlayer2 = new MatchBot(
+				this.components,
+				this.matchConfig.player2Config.difficulty,
+				TEAM_TWO_COLOR,
+			);
 		} else {
 			const [player1, player2] = await this.playerService.waitForTwoPlayers();
 			this.matchPlayer1 = this.components.addComponent<MatchPlayerComponent>(player1);
@@ -68,13 +77,19 @@ class MatchService implements OnStart {
 		}
 		this.matchPlayer1.instance.TeamColor = TEAM_ONE_COLOR;
 
-		this.activePlayerIndex = math.random(0, 1);
-
 		this.playerService.PlayerDisconnected.Connect((player) => this.onPlayerDisconnected(player));
 
 		this.matchPlayer1.forward = new Vector3(-1, 0, 0);
 		this.matchPlayer2.forward = new Vector3(1, 0, 0);
-		await Promise.all([this.matchPlayer1.loadCharacterAsync(), this.matchPlayer2.loadCharacterAsync()]);
+
+		await Promise.all([
+			this.matchPlayer1.loadCharacterAsync().catch((reason) => {
+				throw `Failed to load character for ${this.matchPlayer1.instance.Name}: ${reason}`;
+			}),
+			this.matchPlayer2.loadCharacterAsync().catch((reason) => {
+				throw `Failed to load character for ${this.matchPlayer2.instance.Name}: ${reason}`;
+			}),
+		]);
 
 		print("Both players have joined!");
 	}
@@ -91,6 +106,8 @@ class MatchService implements OnStart {
 
 	private async runMatch() {
 		this.state = MatchStateType.InProgress;
+
+		this.activePlayerIndex = math.random(0, 1);
 
 		print("Match started!");
 
@@ -111,56 +128,93 @@ class MatchService implements OnStart {
 
 		try {
 			const character = activePlayer.instance.Character;
-			if (!character) throw "Character not found";
+			assert(character, "Character not found");
 
-			const origin = character.GetPivot().Position;
-			const forward = activePlayer.forward;
+			const otherCharacter = otherPlayer.instance.Character;
+			assert(otherCharacter, "Other character not found");
 
-			const { angle, power } = await activePlayer.waitForShot(PLAYER_TURN_DURATION);
+			const weapon = activePlayer.getWeapon();
 
-			const raycastParams = new RaycastParams();
-			raycastParams.FilterDescendantsInstances = [character];
-			raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
+			const { id, projectileRecord } = await activePlayer.waitForProjectileFire(PLAYER_TURN_DURATION);
 
-			const { id: projectileId, promise: projectilePromise } = this.projectileService.simulateProjectile(
-				origin,
-				forward,
-				angle,
-				power,
-				raycastParams,
-			);
-
-			Events.ProjectileFired.broadcast(
+			this.broadcastExceptMatchPlayer(
+				Events.ProjectileFired,
 				activePlayer.instance,
-				projectileId,
-				origin,
-				forward,
-				angle,
-				power,
-				Workspace.GetServerTimeNow(),
+				activePlayer.instance,
+				weapon.instance,
+				id,
+				projectileRecord.origin,
+				projectileRecord.forward,
+				projectileRecord.angle,
+				projectileRecord.power,
 			);
 
-			const raycastResult = await projectilePromise;
+			const { hit, damage } = await activePlayer.waitForProjectileHitRegistration(
+				id,
+				projectileRecord,
+				otherCharacter,
+			);
 
-			let hitPlayer: Player | MatchBotInstance | undefined;
-			if (raycastResult) {
-				const hitCharacter = raycastResult.Instance.Parent;
+			if (hit) {
+				const humanoid = otherCharacter.FindFirstChildOfClass("Humanoid");
+				assert(humanoid, `Humanoid not found on ${otherCharacter.Name}`);
+
+				humanoid.TakeDamage(damage);
+
+				print(`${activePlayer.instance.Name} hit ${otherPlayer.instance.Name} for ${damage} damage!`);
+			}
+
+			/**
+			if (hitPosition && hitInstance) {
+				const hitCharacter = hitInstance.Parent;
 				const humanoid = hitCharacter?.FindFirstChildOfClass("Humanoid");
-				if (hitCharacter && humanoid) {
-					if (hitCharacter !== otherPlayer.instance.Character) throw "Player hit an invalid humanoid";
+				if (hitCharacter && humanoid && hitCharacter === otherPlayer.instance.Character) {
+					if (typeIs(activePlayer.instance, "Instance")) {
+						const serverHitTimestamp = Workspace.GetServerTimeNow();
+						if (
+							hitTimestamp > serverHitTimestamp ||
+							serverHitTimestamp - hitTimestamp >
+								activePlayer.instance.GetNetworkPing() + PING_ERROR_TOLERANCE
+						)
+							throw "Projectile hit timestamp is too far from server time";
+
+						const position = projectileRecord.origin;
+						const speed = projectileRecord.power * weapon.attributes.ProjectileSpeed;
+						const velocity = projectileRecord.forward
+							.mul(math.cos(projectileRecord.angle) * speed)
+							.add(Vector3.yAxis.mul(math.sin(projectileRecord.angle) * speed));
+						const acceleration = weapon.attributes.ProjectileAcceleration;
+						const t = hitTimestamp - firedTimestamp;
+						const serverHitPosition = calculatePosition(position, velocity, acceleration, t);
+						if (hitPosition.sub(serverHitPosition).Magnitude > MAX_ORIGIN_ERROR)
+							throw "Projectile hit position is too far from calculated position";
+					}
 
 					const damage = 25; // TODO: Calculate damage based on angle/power/etc.
 					humanoid.TakeDamage(damage);
-					print(`${activePlayer.instance.Name} hit ${otherPlayer.instance.Name} for ${damage} damage!`);
 
-					hitPlayer = otherPlayer.instance;
+					print(`${activePlayer.instance.Name} hit ${otherPlayer.instance.Name} for ${damage} damage!`);
 				}
 			}
-			Events.ProjectileLanded.broadcast(projectileId, hitPlayer);
+			*/
+
+			this.broadcastExceptMatchPlayer(Events.ProjectileHit, activePlayer.instance, id);
 
 			await Promise.delay(PLAYER_POST_TURN_DELAY);
 		} catch (err) {
 			warn(`Turn failed for ${activePlayer.instance.Name}: ${err}`);
+		}
+	}
+
+	private broadcastExceptMatchPlayer<T extends unknown[]>(
+		event: ServerSender<T>,
+		matchPlayer: Player | MatchBotInstance,
+		...args: T
+	) {
+		if (typeIs(matchPlayer, "Instance")) {
+			event.except(matchPlayer, ...args);
+		} else {
+			event.broadcast(...args);
 		}
 	}
 
